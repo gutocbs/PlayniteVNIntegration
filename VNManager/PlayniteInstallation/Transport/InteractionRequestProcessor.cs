@@ -56,7 +56,12 @@ public sealed class InteractionRequestProcessor(
                             false,
                             ProtocolErrorCode.MissingRequiredField,
                             "The portable destination prompt is missing.")
-                        : validator.Validate(request);
+                        : request.Kind == InteractionKind.SelectNestedArchive && request.NestedArchiveSelection == null
+                            ? new InteractionValidationResult(
+                                false,
+                                ProtocolErrorCode.MissingRequiredField,
+                                "The nested archive selection prompt is missing.")
+                            : validator.Validate(request);
                 if (!validation.CanHandle)
                 {
                     rejected.Add(new RejectedInteraction(
@@ -78,7 +83,10 @@ public sealed class InteractionRequestProcessor(
                     request.PlayniteGameId,
                     request.Kind,
                     result.Outcome,
-                    request.Kind is InteractionKind.ConfigureInstallation or InteractionKind.SelectPortableDestination ? null : result.SelectedPath,
+                    request.Kind is InteractionKind.ConfigureInstallation or InteractionKind.SelectPortableDestination
+                        || request.Kind == InteractionKind.SelectNestedArchive && result.Outcome == InteractionOutcome.Cancelled
+                        ? null
+                        : result.SelectedPath,
                     DateTimeOffset.UtcNow)
                 {
                     Configuration = request.Kind == InteractionKind.ConfigureInstallation ? result.Configuration : null,
@@ -103,5 +111,6 @@ public sealed class InteractionRequestProcessor(
         or InteractionKind.SelectGameExecutable
         or InteractionKind.ConfirmDirectInstallerLaunch
         or InteractionKind.ConfigureInstallation
-        or InteractionKind.SelectPortableDestination;
+        or InteractionKind.SelectPortableDestination
+        or InteractionKind.SelectNestedArchive;
 }

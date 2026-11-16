@@ -21,6 +21,10 @@ internal sealed class PlayniteInteractionValidator(IPlayniteAPI api, AtomicTrans
         {
             return Reject(ProtocolErrorCode.MissingRequiredField, "The portable destination prompt is missing.");
         }
+        if (request.Kind == InteractionKind.SelectNestedArchive && request.NestedArchiveSelection == null)
+        {
+            return Reject(ProtocolErrorCode.MissingRequiredField, "The nested archive selection prompt is missing.");
+        }
 
         if (store.IsSuperseded(request.RequestId)) return Reject(ProtocolErrorCode.None, "The installation request was superseded.");
 

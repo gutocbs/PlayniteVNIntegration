@@ -214,6 +214,57 @@ public sealed class InteractionRequestProcessorTests : IDisposable
     }
 
     [Fact]
+    public void Nested_archive_selection_requires_a_prompt_and_preserves_the_selected_path()
+    {
+        var store = Store();
+        var request = Request(InteractionKind.SelectNestedArchive) with
+        {
+            NestedArchiveSelection = new NestedArchiveSelectionPrompt(
+                new[] { new NestedArchiveCandidatePrompt("game", "Game", new[] { "Game.rar" }), new NestedArchiveCandidatePrompt("extra", "Extra", new[] { "Extra.rar" }) })
+        };
+        store.WriteInteractionRequest(request);
+
+
+        new InteractionRequestProcessor(store, new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Selected, @"K:\staging\outer\Game.rar", null)), AcceptingValidator(), new RecordingWakeSignal()).ProcessPending();
+
+        var response = Assert.Single(store.ReadInteractionResponses());
+        Assert.Equal(InteractionOutcome.Selected, response.Outcome);
+        Assert.Equal(@"K:\staging\outer\Game.rar", response.SelectedPath);
+    }
+
+    [Fact]
+    public void Nested_archive_selection_without_a_prompt_is_not_shown()
+    {
+        var store = Store();
+        store.WriteInteractionRequest(Request(InteractionKind.SelectNestedArchive));
+        var dialog = new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Cancelled, null, null));
+
+        var summary = new InteractionRequestProcessor(store, dialog, AcceptingValidator(), new RecordingWakeSignal()).ProcessPending();
+
+        Assert.Equal(0, summary.Processed);
+        Assert.Empty(summary.Rejected);
+        Assert.Equal(0, dialog.CallCount);
+        Assert.Empty(store.ReadInteractionResponses());
+    }
+
+    [Fact]
+    public void Cancelled_nested_archive_selection_writes_a_clean_cancelled_response()
+    {
+        var store = Store();
+        var request = Request(InteractionKind.SelectNestedArchive) with
+        {
+            NestedArchiveSelection = new NestedArchiveSelectionPrompt(
+                new[] { new NestedArchiveCandidatePrompt("game", "Game", new[] { "Game.rar" }), new NestedArchiveCandidatePrompt("extra", "Extra", new[] { "Extra.rar" }) })
+        };
+        store.WriteInteractionRequest(request);
+
+        new InteractionRequestProcessor(store, new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Cancelled, @"K:\must-not-be-used.rar", null)), AcceptingValidator(), new RecordingWakeSignal()).ProcessPending();
+
+        var response = Assert.Single(store.ReadInteractionResponses());
+        Assert.Equal(InteractionOutcome.Cancelled, response.Outcome);
+        Assert.Null(response.SelectedPath);
+    }
+    [Fact]
     public void Unknown_interaction_kind_is_rejected_without_showing_a_dialog_or_writing_a_response()
     {
         var store = Store();

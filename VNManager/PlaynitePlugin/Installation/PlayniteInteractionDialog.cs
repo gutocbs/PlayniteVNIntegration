@@ -31,6 +31,8 @@ internal sealed class PlayniteInteractionDialog(IPlayniteAPI api) : IInteraction
                 return new InstallationConfigurationDialog(api).Show(request);
             case InteractionKind.SelectPortableDestination:
                 return new PortableDestinationDialog(api).Show(request);
+            case InteractionKind.SelectNestedArchive:
+                return new NestedArchiveSelectionDialog(api).Show(request);
             default:
                 throw new ArgumentOutOfRangeException(nameof(request.Kind), request.Kind, "Unsupported interaction kind.");
         }
