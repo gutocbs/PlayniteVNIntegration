@@ -33,7 +33,8 @@ public sealed class NestedArchiveSelectionForm
         {
             foreach (var member in candidate.MemberPaths ?? [])
             {
-                if (TryGetContainedRarPath(member, canonicalInitialDirectory!, out var canonicalMember))
+                if (TryGetContainedRarPath(member, canonicalInitialDirectory!, out var canonicalMember)
+                    && !ContainsReparsePoint(canonicalInitialDirectory!, canonicalMember!))
                 {
                     offeredMembers.Add((candidate, canonicalMember!));
                 }
@@ -55,7 +56,7 @@ public sealed class NestedArchiveSelectionForm
 
         if (!TryGetContainedRarPath(selectedPath, initialDirectory, out var canonicalPath)
             || !File.Exists(canonicalPath)
-            || IsReparsePoint(canonicalPath!))
+            || ContainsReparsePoint(initialDirectory, canonicalPath!))
         {
             validationError = "O arquivo selecionado não é um RAR disponível para extração.";
             return false;
@@ -126,8 +127,28 @@ public sealed class NestedArchiveSelectionForm
         return path.StartsWith(directoryWithSeparator, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool IsReparsePoint(string path)
+    private static bool ContainsReparsePoint(string initialDirectory, string path)
     {
+        var currentPath = initialDirectory;
+        if (HasReparsePoint(currentPath)) return true;
+
+        var initialDirectoryWithSeparator = initialDirectory.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+            ? initialDirectory
+            : initialDirectory + Path.DirectorySeparatorChar;
+        var relativePath = path.Substring(initialDirectoryWithSeparator.Length);
+        foreach (var component in relativePath.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            currentPath = Path.Combine(currentPath, component);
+            if (HasReparsePoint(currentPath)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasReparsePoint(string path)
+    {
+        if (!File.Exists(path) && !Directory.Exists(path)) return false;
+
         try
         {
             return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;

@@ -89,6 +89,24 @@ public sealed class NestedArchiveSelectionFormTests : IDisposable
     }
 
     [Fact]
+    public void Intermediate_reparse_point_member_is_rejected()
+    {
+        Directory.CreateDirectory(root);
+        var targetDirectory = Path.Combine(root, "Target");
+        Directory.CreateDirectory(targetDirectory);
+        File.WriteAllText(Path.Combine(targetDirectory, "Game.rar"), string.Empty);
+        var linkedDirectory = Path.Combine(root, "Linked");
+        Directory.CreateSymbolicLink(linkedDirectory, targetDirectory);
+        var member = Path.Combine(linkedDirectory, "Game.rar");
+        var form = NestedArchiveSelectionForm.Create(Prompt(("game", "Game", new[] { @"Linked\Game.rar" })), root);
+
+        Assert.False(form.TrySelect(member, out var candidate, out var validationError));
+
+        Assert.Null(candidate);
+        Assert.False(string.IsNullOrWhiteSpace(validationError));
+        Assert.False(form.CanContinue);
+    }
+    [Fact]
     public void Invalid_second_choice_preserves_the_prior_valid_selection()
     {
         Directory.CreateDirectory(root);
