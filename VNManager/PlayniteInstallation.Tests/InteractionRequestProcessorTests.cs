@@ -264,6 +264,34 @@ public sealed class InteractionRequestProcessorTests : IDisposable
         Assert.Equal(InteractionOutcome.Cancelled, response.Outcome);
         Assert.Null(response.SelectedPath);
     }
+    [Theory]
+    [InlineData(InteractionOutcome.Selected, null)]
+    [InlineData(InteractionOutcome.Selected, "")]
+    [InlineData(InteractionOutcome.Confirmed, @"K:\staging\outer\Game.rar")]
+    [InlineData(InteractionOutcome.Declined, @"K:\staging\outer\Game.rar")]
+    public void Invalid_nested_archive_selection_result_is_rejected_without_a_response(InteractionOutcome outcome, string? selectedPath)
+    {
+        var store = Store();
+        var request = Request(InteractionKind.SelectNestedArchive) with
+        {
+            NestedArchiveSelection = new NestedArchiveSelectionPrompt(
+                new[]
+                {
+                    new NestedArchiveCandidatePrompt("game", "Game", new[] { "Game.rar" }),
+                    new NestedArchiveCandidatePrompt("extra", "Extra", new[] { "Extra.rar" })
+                })
+        };
+        store.WriteInteractionRequest(request);
+        var dialog = new RecordingDialog(new InteractionDialogResult(outcome, selectedPath, null));
+
+        var summary = new InteractionRequestProcessor(store, dialog, AcceptingValidator(), new RecordingWakeSignal()).ProcessPending();
+
+        Assert.Equal(0, summary.Processed);
+        var rejection = Assert.Single(summary.Rejected);
+        Assert.Equal(ProtocolErrorCode.MalformedPayload, rejection.ErrorCode);
+        Assert.Equal(1, dialog.CallCount);
+        Assert.Empty(store.ReadInteractionResponses());
+    }
     [Fact]
     public void Unknown_interaction_kind_is_rejected_without_showing_a_dialog_or_writing_a_response()
     {

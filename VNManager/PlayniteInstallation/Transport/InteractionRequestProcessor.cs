@@ -75,6 +75,19 @@ public sealed class InteractionRequestProcessor(
                 }
 
                 var result = dialog.Show(request);
+                if (request.Kind == InteractionKind.SelectNestedArchive
+                    && (result.Outcome is not InteractionOutcome.Selected and not InteractionOutcome.Cancelled
+                        || result.Outcome == InteractionOutcome.Selected && string.IsNullOrWhiteSpace(result.SelectedPath)))
+                {
+                    rejected.Add(new RejectedInteraction(
+                        request.InteractionId,
+                        request.RequestId,
+                        request.WorkflowId,
+                        request.PlayniteGameId,
+                        ProtocolErrorCode.MalformedPayload,
+                        "The nested archive selection result is invalid."));
+                    continue;
+                }
                 var response = new PlayniteInteractionResponse(
                     ProtocolV1.SchemaVersion,
                     request.InteractionId,
