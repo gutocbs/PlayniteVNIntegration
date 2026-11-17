@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="VNInstallation.Protocol" Version="1.0.0-alpha.9" />
+    <PackageReference Include="VNInstallation.Protocol" Version="1.0.0-alpha.10" />
   </ItemGroup>
 </Project>

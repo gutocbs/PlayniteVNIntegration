@@ -247,6 +247,67 @@ public sealed class InteractionRequestProcessorTests : IDisposable
         Assert.Empty(store.ReadInteractionResponses());
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Nested_archive_selection_without_an_initial_directory_is_rejected_before_showing_a_dialog(string? initialDirectory)
+    {
+        var store = Store();
+        var request = Request(InteractionKind.SelectNestedArchive) with
+        {
+            InitialDirectory = initialDirectory,
+            NestedArchiveSelection = new NestedArchiveSelectionPrompt(
+                new[] { new NestedArchiveCandidatePrompt("game", "Game", new[] { "Game.rar" }) })
+        };
+        store.WriteInteractionRequest(request);
+        var dialog = new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Selected, @"K:\staging\outer\Game.rar", null));
+
+        var validation = InteractionRequestProcessor.ValidateBuiltInRequirements(request);
+        var summary = new InteractionRequestProcessor(store, dialog, AcceptingValidator(), new RecordingWakeSignal()).ProcessPending();
+
+        Assert.Equal(0, summary.Processed);
+        Assert.NotNull(validation);
+        Assert.Equal(ProtocolErrorCode.MissingRequiredField, validation.ErrorCode);
+        Assert.Empty(summary.Rejected);
+        Assert.Equal(0, dialog.CallCount);
+        Assert.Empty(store.ReadInteractionResponses());
+    }
+
+    [Theory]
+    [InlineData(InteractionKind.SelectInstallerExecutable)]
+    [InlineData(InteractionKind.SelectInstallationDirectory)]
+    [InlineData(InteractionKind.SelectGameExecutable)]
+    [InlineData(InteractionKind.ConfirmDirectInstallerLaunch)]
+    [InlineData(InteractionKind.ConfigureInstallation)]
+    [InlineData(InteractionKind.SelectPortableDestination)]
+    public void Non_nested_requests_without_an_initial_directory_reach_existing_handling(InteractionKind kind)
+    {
+        var store = Store();
+        var request = Request(kind) with { InitialDirectory = null };
+        request = kind switch
+        {
+            InteractionKind.ConfigureInstallation => request with
+            {
+                Configuration = new InstallationConfigurationPrompt(InstallationFlowKind.Portable, @"D:\Games", @"D:\Games\game.exe", new[] { @"D:\Games\game.exe" })
+            },
+            InteractionKind.SelectPortableDestination => request with
+            {
+                PortableDestination = new PortableDestinationPrompt(@"D:\Games")
+            },
+            _ => request
+        };
+        store.WriteInteractionRequest(request);
+        var dialog = new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Cancelled, null, null));
+
+        var summary = new InteractionRequestProcessor(store, dialog, AcceptingValidator(), new RecordingWakeSignal()).ProcessPending();
+
+        Assert.Equal(1, summary.Processed);
+        Assert.Empty(summary.Rejected);
+        Assert.Equal(1, dialog.CallCount);
+        Assert.Single(store.ReadInteractionResponses());
+    }
+
     [Fact]
     public void Cancelled_nested_archive_selection_writes_a_clean_cancelled_response()
     {

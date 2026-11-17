@@ -46,22 +46,7 @@ public sealed class InteractionRequestProcessor(
             {
                 if (answered.Contains(request.InteractionId)) continue;
 
-                var validation = !IsSupported(request.Kind)
-                    ? new InteractionValidationResult(
-                        false,
-                        ProtocolErrorCode.UnsupportedInteractionKind,
-                        $"Interaction kind '{(int)request.Kind}' is not supported.")
-                    : request.Kind == InteractionKind.SelectPortableDestination && request.PortableDestination == null
-                        ? new InteractionValidationResult(
-                            false,
-                            ProtocolErrorCode.MissingRequiredField,
-                            "The portable destination prompt is missing.")
-                        : request.Kind == InteractionKind.SelectNestedArchive && request.NestedArchiveSelection == null
-                            ? new InteractionValidationResult(
-                                false,
-                                ProtocolErrorCode.MissingRequiredField,
-                                "The nested archive selection prompt is missing.")
-                            : validator.Validate(request);
+                var validation = ValidateBuiltInRequirements(request) ?? validator.Validate(request);
                 if (!validation.CanHandle)
                 {
                     rejected.Add(new RejectedInteraction(
@@ -117,6 +102,24 @@ public sealed class InteractionRequestProcessor(
             return new InteractionProcessingSummary(processed, rejected);
         }
     }
+
+    internal static InteractionValidationResult? ValidateBuiltInRequirements(PlayniteInteractionRequest request) => !IsSupported(request.Kind)
+                    ? new InteractionValidationResult(
+                        false,
+                        ProtocolErrorCode.UnsupportedInteractionKind,
+                        $"Interaction kind '{(int)request.Kind}' is not supported.")
+                    : request.Kind == InteractionKind.SelectPortableDestination && request.PortableDestination == null
+                        ? new InteractionValidationResult(
+                            false,
+                            ProtocolErrorCode.MissingRequiredField,
+                            "The portable destination prompt is missing.")
+                        : request.Kind == InteractionKind.SelectNestedArchive
+                          && (request.NestedArchiveSelection == null || string.IsNullOrWhiteSpace(request.InitialDirectory))
+                            ? new InteractionValidationResult(
+                                false,
+                                ProtocolErrorCode.MissingRequiredField,
+                                "The nested archive selection prompt or initial directory is missing.")
+                            : null;
 
     private static bool IsSupported(InteractionKind kind) => kind is
         InteractionKind.SelectInstallerExecutable
