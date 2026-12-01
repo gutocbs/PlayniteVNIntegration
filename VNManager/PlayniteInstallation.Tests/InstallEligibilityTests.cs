@@ -12,6 +12,25 @@ public sealed class InstallEligibilityTests
         Assert.True(result.IsEligible);
     }
 
+    [Theory]
+    [InlineData(@"K:\\Game.rar")]
+    [InlineData(@"K:\\Game.ZIP")]
+    [InlineData(@"K:\\Game.7z")]
+    [InlineData(@"K:\\Game.z01")]
+    [InlineData(@"K:\\Game.Z99")]
+    [InlineData(@"K:\\Game.zip.001")]
+    [InlineData(@"K:\\Game.7Z.123")]
+    public void Forwardable_archive_paths_accept_supported_archive_sources(string path)
+    {
+        Assert.True(ForwardableArchivePath.IsSupported(path));
+    }
+
+    [Fact]
+    public void Forwardable_archive_paths_reject_executables()
+    {
+        Assert.False(ForwardableArchivePath.IsSupported(@"K:\\Game.exe"));
+    }
+
     [Fact]
     public void Install_eligibility_rejects_only_an_active_same_game()
     {
@@ -31,7 +50,7 @@ public sealed class InstallEligibilityTests
     [Theory]
     [InlineData(true, @"K:\\Game.rar", "Visual Novel", false, InstallEligibilityRejection.Installed)]
     [InlineData(false, @"K:\\missing.rar", "Visual Novel", false, InstallEligibilityRejection.SourceMissing)]
-    [InlineData(false, @"K:\\Game.zip", "Visual Novel", false, InstallEligibilityRejection.UnsupportedSource)]
+    [InlineData(false, @"K:\\Game.exe", "Visual Novel", false, InstallEligibilityRejection.UnsupportedSource)]
     [InlineData(false, @"K:\\Game.RAR", "Action", false, InstallEligibilityRejection.NotVisualNovel)]
     [InlineData(false, @"K:\\Game.RAR", "Visual Novel", true, InstallEligibilityRejection.WorkflowAlreadyActive)]
     public void Evaluate_returns_a_specific_rejection(bool installed, string source, string genre, bool active, InstallEligibilityRejection expected)

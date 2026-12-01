@@ -43,7 +43,7 @@ public static class InstallEligibility
             return InstallEligibilityResult.Rejected(InstallEligibilityRejection.SourceMissing);
         }
 
-        if (!string.Equals(Path.GetExtension(sourcePath), ".rar", StringComparison.OrdinalIgnoreCase))
+        if (!ForwardableArchivePath.IsSupported(sourcePath))
         {
             return InstallEligibilityResult.Rejected(InstallEligibilityRejection.UnsupportedSource);
         }
