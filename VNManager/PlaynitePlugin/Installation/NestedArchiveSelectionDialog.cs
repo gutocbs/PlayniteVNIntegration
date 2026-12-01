@@ -8,6 +8,8 @@ namespace VnManager.PlaynitePlugin.Installation;
 
 internal sealed class NestedArchiveSelectionDialog(IPlayniteAPI api)
 {
+    internal const string FileFilter = "Todos os arquivos|*.*";
+
     public InteractionDialogResult Show(PlayniteInteractionRequest request)
     {
         if (request.NestedArchiveSelection == null)
@@ -32,7 +34,7 @@ internal sealed class NestedArchiveSelectionDialog(IPlayniteAPI api)
         InteractionDialogResult result = null;
         view.SelectExtractionRequested += (_, _) =>
         {
-            var selected = api.Dialogs.SelectFile("RAR files|*.rar", request.InitialDirectory);
+            var selected = api.Dialogs.SelectFile(FileFilter, request.InitialDirectory);
             if (string.IsNullOrWhiteSpace(selected)) return;
 
             if (!form.TrySelect(selected, out _, out var validationError))

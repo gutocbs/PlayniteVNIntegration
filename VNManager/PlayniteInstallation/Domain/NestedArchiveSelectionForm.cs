@@ -33,7 +33,7 @@ public sealed class NestedArchiveSelectionForm
         {
             foreach (var member in candidate.MemberPaths ?? [])
             {
-                if (TryGetContainedRarPath(member, canonicalInitialDirectory!, out var canonicalMember)
+                if (TryGetContainedPath(member, canonicalInitialDirectory!, out var canonicalMember)
                     && !ContainsReparsePoint(canonicalInitialDirectory!, canonicalMember!))
                 {
                     offeredMembers.Add((candidate, canonicalMember!));
@@ -50,15 +50,15 @@ public sealed class NestedArchiveSelectionForm
         validationError = null;
         if (string.IsNullOrWhiteSpace(selectedPath) || !Path.IsPathRooted(selectedPath))
         {
-            validationError = "Selecione um arquivo RAR válido.";
+            validationError = "Selecione um arquivo válido.";
             return false;
         }
 
-        if (!TryGetContainedRarPath(selectedPath, initialDirectory, out var canonicalPath)
+        if (!TryGetContainedPath(selectedPath, initialDirectory, out var canonicalPath)
             || !File.Exists(canonicalPath)
             || ContainsReparsePoint(initialDirectory, canonicalPath!))
         {
-            validationError = "O arquivo selecionado não é um RAR disponível para extração.";
+            validationError = "O arquivo selecionado não é um candidato disponível para extração.";
             return false;
         }
 
@@ -66,7 +66,7 @@ public sealed class NestedArchiveSelectionForm
             string.Equals(member.MemberPath, canonicalPath, StringComparison.OrdinalIgnoreCase));
         if (offered.Candidate == null)
         {
-            validationError = "O arquivo selecionado não corresponde a uma extração oferecida.";
+            validationError = "O arquivo selecionado não corresponde a um candidato oferecido.";
             return false;
         }
 
@@ -76,7 +76,7 @@ public sealed class NestedArchiveSelectionForm
         return true;
     }
 
-    private static bool TryGetContainedRarPath(string? path, string initialDirectory, out string? canonicalPath)
+    private static bool TryGetContainedPath(string? path, string initialDirectory, out string? canonicalPath)
     {
         canonicalPath = null;
         if (string.IsNullOrWhiteSpace(path)) return false;
@@ -86,8 +86,7 @@ public sealed class NestedArchiveSelectionForm
             var resolvedPath = Path.IsPathRooted(path!)
                 ? Path.GetFullPath(path!.Trim())
                 : Path.GetFullPath(Path.Combine(initialDirectory!, path!.Trim()));
-            if (!string.Equals(Path.GetExtension(resolvedPath), ".rar", StringComparison.OrdinalIgnoreCase)
-                || !IsContainedBy(resolvedPath, initialDirectory)) return false;
+            if (!IsContainedBy(resolvedPath, initialDirectory)) return false;
 
             canonicalPath = resolvedPath;
             return true;

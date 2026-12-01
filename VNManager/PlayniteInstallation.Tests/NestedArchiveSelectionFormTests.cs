@@ -37,6 +37,25 @@ public sealed class NestedArchiveSelectionFormTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Game.zip")]
+    [InlineData("Game.7z")]
+    [InlineData("Game.z01")]
+    [InlineData("Game.zip.001")]
+    [InlineData("Game.7z.001")]
+    public void An_offered_forwardable_member_selects_its_candidate(string memberName)
+    {
+        Directory.CreateDirectory(root);
+        var member = CreateFile(memberName);
+        var form = NestedArchiveSelectionForm.Create(Prompt(("game", "Game", new[] { memberName })), root);
+
+        Assert.True(form.TrySelect(member, out var candidate, out var validationError));
+
+        Assert.Null(validationError);
+        Assert.Equal("game", candidate!.Id);
+        Assert.Equal("Game", form.SelectedCandidateName);
+    }
+
+    [Theory]
     [InlineData("relative.rar")]
     [InlineData("\0")]
     public void Relative_or_malformed_paths_are_rejected(string selectedPath)
@@ -52,17 +71,16 @@ public sealed class NestedArchiveSelectionFormTests : IDisposable
     }
 
     [Fact]
-    public void External_unoffered_non_rar_and_missing_paths_are_rejected()
+    public void External_unoffered_and_missing_paths_are_rejected()
     {
         Directory.CreateDirectory(root);
         var offered = CreateFile("Game.rar");
         var unoffered = CreateFile("Other.rar");
-        var nonRar = CreateFile("Game.zip");
         var outside = Path.Combine(Path.GetDirectoryName(root)!, "outside.rar");
         File.WriteAllText(outside, string.Empty);
         var form = NestedArchiveSelectionForm.Create(Prompt(("game", "Game", new[] { "Game.rar" })), root);
 
-        foreach (var path in new[] { outside, unoffered, nonRar, Path.Combine(root, "Missing.rar") })
+        foreach (var path in new[] { outside, unoffered, Path.Combine(root, "Missing.rar") })
         {
             Assert.False(form.TrySelect(path, out var candidate, out var validationError));
             Assert.Null(candidate);

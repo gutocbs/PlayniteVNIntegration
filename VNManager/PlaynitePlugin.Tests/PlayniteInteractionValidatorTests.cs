@@ -7,6 +7,12 @@ namespace VnManager.PlaynitePlugin.Tests;
 
 public sealed class PlayniteInteractionValidatorTests
 {
+    [Fact]
+    public void Nested_archive_selection_uses_an_all_files_picker_filter()
+    {
+        Assert.Equal("Todos os arquivos|*.*", NestedArchiveSelectionDialog.FileFilter);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
