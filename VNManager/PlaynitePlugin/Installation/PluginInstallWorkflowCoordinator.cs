@@ -24,7 +24,10 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
     private readonly InteractionRequestProcessor interactionProcessor;
     private readonly ILogger logger = LogManager.GetLogger(nameof(PluginInstallWorkflowCoordinator));
     private readonly IResultReadyUiDispatcher uiDispatcher;
-    private readonly PendingInstallCompletionRegistry installCompletions = new();
+    private readonly PendingInstallCompletionRegistry installCompletions;
+    private readonly Func<PreparationOutcome, Task<DispatchResult>> dispatchPortableConfiguration;
+    private readonly Func<PreparationOutcome, Task<DispatchResult>> dispatchInstallerLaunch;
+    private readonly Action<string> notifyActivationFailure;
     private readonly CancellationTokenSource retryCancellation = new();
     // Accessed only on the Playnite UI thread.
     private readonly Dictionary<Guid, CancellationTokenSource> pendingPreparations = new();
@@ -35,21 +38,37 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
     private bool disposed;
 
     public PluginInstallWorkflowCoordinator(IPlayniteAPI api, string transportRoot, string orchestratorPath)
+        : this(api, transportRoot, orchestratorPath, null, null, null, null, null)
+    {
+    }
+
+    internal PluginInstallWorkflowCoordinator(
+        IPlayniteAPI api,
+        string transportRoot,
+        string orchestratorPath,
+        IResultReadyUiDispatcher uiDispatcher,
+        PendingInstallCompletionRegistry installCompletions,
+        Func<PreparationOutcome, Task<DispatchResult>> dispatchPortableConfiguration,
+        Func<PreparationOutcome, Task<DispatchResult>> dispatchInstallerLaunch,
+        Action<string> notifyActivationFailure)
     {
         this.api = api;
         store = new AtomicTransportFileStore(new TransportPaths(transportRoot));
         dispatch = new OrchestratorDispatchService(store, new OrchestratorProcessActivator(orchestratorPath));
+        this.installCompletions = installCompletions ?? new PendingInstallCompletionRegistry();
+        this.dispatchPortableConfiguration = dispatchPortableConfiguration ?? (prepared => dispatch.DispatchPortableConfigurationAsync(prepared));
+        this.dispatchInstallerLaunch = dispatchInstallerLaunch ?? (prepared => dispatch.DispatchInstallerLaunchAsync(prepared));
+        this.notifyActivationFailure = notifyActivationFailure ?? (message => api.Notifications.Add("VNOrchestrator", message, NotificationType.Error));
         preparationWaiter = new PreparationOutcomeWaiter(dispatch, store, TimeSpan.FromMilliseconds(250));
         var wakeSignal = new NamedOrchestratorWakeSignal(OrchestratorWakeEvent.NameForCurrentUser());
-        resultApplier = new PlayniteResultApplier(api, store, logger, wakeSignal, () => ScheduleResultSynchronization("lock-contention", TimeSpan.FromMilliseconds(250)), installCompletions.TryComplete);
-        uiDispatcher = new PlayniteUiDispatcher(api);
+        resultApplier = new PlayniteResultApplier(api, store, logger, wakeSignal, () => ScheduleResultSynchronization("lock-contention", TimeSpan.FromMilliseconds(250)), this.installCompletions.TryComplete);
+        this.uiDispatcher = uiDispatcher ?? new PlayniteUiDispatcher(api);
         interactionProcessor = new InteractionRequestProcessor(
             store,
             new PlayniteInteractionDialog(api),
             new PlayniteInteractionValidator(api, store),
             wakeSignal);
     }
-
     public bool IsEligible(Game game) => InstallEligibility.Evaluate(PlayniteInstallAdapter.ToSnapshot(game), new FileProbe(), installCompletions).IsEligible;
 
     public void Dispatch(Game game, Action<string> completeInstall, Action cancelInstall)
@@ -119,7 +138,7 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
 
     public const string CancelPreparationMenuDescription = "Cancelar instalação (VN Orchestrator)";
 
-    private void CompletePreparation(InstallationRequest request, CancellationTokenSource cancellation, Task<PreparationWaitResult> waited)
+    internal void CompletePreparation(InstallationRequest request, CancellationTokenSource cancellation, Task<PreparationWaitResult> waited)
     {
         if (pendingPreparations.TryGetValue(request.PlayniteGameId, out var current) && current == cancellation)
         {
@@ -160,23 +179,23 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         }
         if (outcome.Outcome == PreparationOutcomeKind.PreparedWithoutInstallerLaunch)
         {
-            _ = dispatch.DispatchPortableConfigurationAsync(outcome).ContinueWith(completed =>
+            _ = dispatchPortableConfiguration(outcome).ContinueWith(completed =>
             {
                 HandleActivationFailure(
                     completed,
                     uiDispatcher,
                     () => CancelLiveInstall(request, publishCancellation: true),
-                    () => api.Notifications.Add("VNOrchestrator", "A configuração portátil não pôde ser iniciada.", NotificationType.Error));
+                    () => notifyActivationFailure("A configuração portátil não pôde ser iniciada."));
             });
             return;
         }
-        _ = dispatch.DispatchInstallerLaunchAsync(outcome).ContinueWith(completed =>
+        _ = dispatchInstallerLaunch(outcome).ContinueWith(completed =>
         {
             HandleActivationFailure(
                 completed,
                 uiDispatcher,
                 () => CancelLiveInstall(request, publishCancellation: true),
-                () => api.Notifications.Add("VNOrchestrator", "O instalador não pôde ser iniciado.", NotificationType.Error));
+                () => notifyActivationFailure("O instalador não pôde ser iniciado."));
         });
     }
 

@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
+using VNInstallation.Protocol.Contracts;
+using VnManager.PlayniteInstallation.Domain;
 using VnManager.PlayniteInstallation.Transport;
 using VnManager.PlaynitePlugin.Installation;
 
@@ -41,33 +45,61 @@ public sealed class PluginInstallWorkflowCoordinatorTests
     [Fact]
     public void Portable_and_installer_failure_paths_delegate_to_the_same_handler()
     {
-        AssertActivationFailure(
+        AssertContinuationFailure(
+            PreparationOutcomeKind.PreparedWithoutInstallerLaunch,
             Task.FromException<DispatchResult>(new InvalidOperationException("portable activation failed")),
-            "portable");
-        AssertActivationFailure(
+            "A configuração portátil não pôde ser iniciada.");
+        AssertContinuationFailure(
+            PreparationOutcomeKind.Prepared,
             Task.FromResult(new DispatchResult(false, null)),
-            "installer");
+            "O instalador não pôde ser iniciado.");
     }
 
-    private static void AssertActivationFailure(Task<DispatchResult> completion, string path)
+    private static void AssertContinuationFailure(
+        PreparationOutcomeKind outcomeKind,
+        Task<DispatchResult> dispatchCompletion,
+        string expectedNotification)
     {
         var events = new List<string>();
         var dispatcher = new ControlledDispatcher(events);
+        var registry = new PendingInstallCompletionRegistry();
+        var request = new InstallationRequest(1, Guid.NewGuid(), Guid.NewGuid(), "Game", @"K:\Game.rar", "fingerprint", DateTimeOffset.UtcNow);
+        var outcome = new PreparationOutcome(1, request.RequestId, Guid.NewGuid(), request.PlayniteGameId, outcomeKind, null, DateTimeOffset.UtcNow);
+        Assert.True(registry.TryRegister(
+            request.RequestId,
+            request.PlayniteGameId,
+            _ => { },
+            requestCancellation: requestId =>
+            {
+                events.Add($"cancel:{requestId}");
+                return Task.CompletedTask;
+            }));
 
-        PluginInstallWorkflowCoordinator.HandleActivationFailure(
-            completion,
+        using var coordinator = new PluginInstallWorkflowCoordinator(
+            null!,
+            Path.GetTempPath(),
+            "unused",
             dispatcher,
-            () => events.Add($"{path}-cancel"),
-            () => events.Add($"{path}-notify"));
+            registry,
+            _ => dispatchCompletion,
+            _ => dispatchCompletion,
+            notification => events.Add($"notify:{notification}"));
 
-        Assert.Equal([$"{path}-cancel", "queue"], events);
+        coordinator.CompletePreparation(
+            request,
+            new CancellationTokenSource(),
+            Task.FromResult(new PreparationWaitResult(new DispatchResult(true, null), outcome, false, false)));
+
+        Assert.True(SpinWait.SpinUntil(() => dispatcher.HasPendingAction, TimeSpan.FromSeconds(1)));
+        Assert.Equal([$"cancel:{request.RequestId}", "queue"], events);
         dispatcher.RunPendingAction();
-        Assert.Equal([$"{path}-cancel", "queue", $"{path}-notify"], events);
+        Assert.Equal([$"cancel:{request.RequestId}", "queue", $"notify:{expectedNotification}"], events);
     }
-
     private sealed class ControlledDispatcher(List<string>? events = null) : IResultReadyUiDispatcher
     {
         private Action? pendingAction;
+
+        public bool HasPendingAction => pendingAction is not null;
 
         public void BeginInvoke(Action action)
         {
