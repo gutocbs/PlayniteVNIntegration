@@ -1,4 +1,5 @@
 using Launcher.Abstractions;
+using System.IO;
 using Launcher.Logging;
 using Launcher.ProcessManagement;
 
@@ -29,7 +30,7 @@ public static class SupervisedLaunch
                 new Dictionary<string, object?>
                 {
                     ["ProcessId"] = toolProcess.Id,
-                    ["Executable"] = request.Executable
+                    ["ExecutableName"] = Path.GetFileName(request.Executable)
                 });
 
             monitoredProcessName = await monitor.WaitForStartAndExitAsync(
@@ -58,7 +59,7 @@ public static class SupervisedLaunch
                 LogLevel.Error,
                 tool.Component,
                 "Game process start timed out",
-                new Dictionary<string, object?> { ["Error"] = exception.Message });
+                new Dictionary<string, object?> { ["ExceptionType"] = exception.GetType().FullName });
 
             return LaunchResult.Failed(LaunchErrorCodes.ProcessStartTimeout, exception.Message);
         }
@@ -68,7 +69,7 @@ public static class SupervisedLaunch
                 LogLevel.Error,
                 tool.Component,
                 $"{tool.DisplayName} launch failed",
-                new Dictionary<string, object?> { ["Error"] = exception.Message });
+                new Dictionary<string, object?> { ["ExceptionType"] = exception.GetType().FullName });
 
             return LaunchResult.Failed(tool.FailureCode, exception.Message);
         }
@@ -101,9 +102,7 @@ public static class SupervisedLaunch
                 "Process cleanup did not complete",
                 new Dictionary<string, object?>
                 {
-                    ["ExceptionType"] = exception.GetType().FullName,
-                    ["Error"] = exception.Message,
-                    ["StackTrace"] = exception.ToString()
+                    ["ExceptionType"] = exception.GetType().FullName
                 });
         }
     }

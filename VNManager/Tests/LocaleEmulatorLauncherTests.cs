@@ -7,6 +7,62 @@ namespace Launcher.Tests;
 public sealed class LocaleEmulatorLauncherTests
 {
     [Fact]
+    public async Task LaunchAsync_LogsOnlyExecutableNameWhenCommandStarts()
+    {
+        using var files = new TemporaryFiles();
+        var gamePath = files.CreateFile("private-path-canary-秘密.exe");
+        var logger = new RecordingLogger();
+        var launcher = new LocaleEmulatorLauncher(
+            CreateOptions(files.CreateFile("LEProc.exe")),
+            new FakeProcessStarter(),
+            new FakeProcessMonitor(),
+            new FakeProcessCleanup(),
+            logger);
+
+        var result = await launcher.LaunchAsync(
+            new LaunchRequest("execution-id", gamePath, ["--argument-canary=秘密"]),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal("Locale Emulator command started", entry.Message);
+        Assert.Equal(42, entry.Data["ProcessId"]);
+        Assert.Equal("private-path-canary-秘密.exe", entry.Data["ExecutableName"]);
+        Assert.DoesNotContain("Executable", entry.Data.Keys);
+        Assert.DoesNotContain(gamePath, entry.Data.Values.OfType<string>());
+        Assert.DoesNotContain("--argument-canary=秘密", entry.Data.Values.OfType<string>());
+    }
+
+    [Fact]
+    public async Task LaunchAsync_WhenStarterThrows_LogsExceptionTypeWithoutSensitiveDetails()
+    {
+        using var files = new TemporaryFiles();
+        var gamePath = files.CreateFile("private-path-canary-秘密.exe");
+        const string exceptionMessage = "exception-message-canary-秘密";
+        var logger = new RecordingLogger();
+        var launcher = new LocaleEmulatorLauncher(
+            CreateOptions(files.CreateFile("LEProc.exe")),
+            new FakeProcessStarter { ExceptionToThrow = new InvalidOperationException(exceptionMessage) },
+            new FakeProcessMonitor(),
+            new FakeProcessCleanup(),
+            logger);
+
+        var result = await launcher.LaunchAsync(
+            new LaunchRequest("execution-id", gamePath, ["--argument-canary=秘密"]),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Success);
+        Assert.Equal("LOCALE_EMULATOR_LAUNCH_FAILED", result.Error?.Code);
+        Assert.Equal(exceptionMessage, result.Error?.Message);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal("Locale Emulator launch failed", entry.Message);
+        Assert.Equal(typeof(InvalidOperationException).FullName, entry.Data["ExceptionType"]);
+        Assert.DoesNotContain("Error", entry.Data.Keys);
+        Assert.DoesNotContain("StackTrace", entry.Data.Keys);
+        Assert.DoesNotContain(exceptionMessage, entry.Data.Values.OfType<string>());
+    }
+
+    [Fact]
     public async Task LaunchAsync_StartsMonitorsAndCleansUpConfiguredProcesses()
     {
         using var files = new TemporaryFiles();

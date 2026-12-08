@@ -1,5 +1,8 @@
+#nullable enable annotations
+
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Playnite.SDK.Models;
 
@@ -23,11 +26,27 @@ public static class SupervisorPlayAction
         actions.FirstOrDefault(action =>
             action.Type == GameActionType.File && !string.IsNullOrWhiteSpace(action.Path));
 
-    public static string BuildArguments(string executable, string launcherName, string originalArguments)
+    public static string BuildArguments(string executable, string launcherName, string? originalArguments)
     {
         var arguments = $"--executable \"{executable}\" --launcher \"{launcherName}\"";
         return string.IsNullOrWhiteSpace(originalArguments)
             ? arguments
             : $"{arguments} -- {originalArguments}";
     }
+
+    internal static string BuildDiagnosticMessage(
+        Guid gameId,
+        string gameName,
+        string launcherName,
+        string executablePath,
+        string? arguments) =>
+        $"Injecting supervisor action for game '{ToSingleLine(gameName)}' (GameId='{gameId}'). " +
+        $"Launcher='{ToSingleLine(launcherName)}', " +
+        $"ExecutableName='{ToSingleLine(Path.GetFileName(executablePath))}', " +
+        $"ArgumentsPresent={!string.IsNullOrWhiteSpace(arguments)}.";
+
+    private static string ToSingleLine(string value) =>
+        (value ?? string.Empty)
+            .Replace("\r", "\\r")
+            .Replace("\n", "\\n");
 }

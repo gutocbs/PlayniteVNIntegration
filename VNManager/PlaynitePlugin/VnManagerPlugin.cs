@@ -106,14 +106,19 @@ public sealed class VnManagerPlugin : GenericPlugin
         var supervisor = Path.Combine(GetPluginUserDataPath(), "LauncherSupervisor.exe");
         if (!File.Exists(supervisor))
         {
-            _logger.Error($"LauncherSupervisor não encontrado: '{supervisor}'. Instale o conteúdo completo da pasta de saída do plugin.");
+            _logger.Error("LauncherSupervisor não encontrado. Instale o conteúdo completo da pasta de saída do plugin.");
             yield break;
         }
 
         action = PlayniteApi.ExpandGameVariables(args.Game, action);
         var supervisorArguments = SupervisorPlayAction.BuildArguments(action.Path, launcherName, action.Arguments);
 
-        _logger.Info($"Injecting supervisor action for '{args.Game.Name}'. Supervisor='{supervisor}', Executable='{action.Path}', Arguments='{supervisorArguments}'.");
+        _logger.Info(SupervisorPlayAction.BuildDiagnosticMessage(
+            args.Game.Id,
+            args.Game.Name,
+            launcherName,
+            action.Path,
+            action.Arguments));
 
         yield return new AutomaticPlayController(args.Game)
         {

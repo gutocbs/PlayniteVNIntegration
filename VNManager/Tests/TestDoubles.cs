@@ -17,16 +17,41 @@ internal sealed class NullLogger : IAppLogger
     }
 }
 
+internal sealed class RecordingLogger : IAppLogger
+{
+    public List<LogEntry> Entries { get; } = [];
+
+    public void Write(
+        LogLevel level,
+        string component,
+        string message,
+        IReadOnlyDictionary<string, object?>? data = null) =>
+        Entries.Add(new LogEntry(level, component, message, data ?? new Dictionary<string, object?>()));
+}
+
+internal sealed record LogEntry(
+    LogLevel Level,
+    string Component,
+    string Message,
+    IReadOnlyDictionary<string, object?> Data);
+
 internal sealed class FakeProcessStarter : ILocaleEmulatorProcessStarter
 {
     public LocaleEmulatorOptions? Options { get; private set; }
 
     public LaunchRequest? Request { get; private set; }
 
+    public Exception? ExceptionToThrow { get; init; }
+
     public ILaunchedProcess Start(LocaleEmulatorOptions options, LaunchRequest request)
     {
         Options = options;
         Request = request;
+        if (ExceptionToThrow is not null)
+        {
+            throw ExceptionToThrow;
+        }
+
         return new FakeLaunchedProcess(42);
     }
 }
