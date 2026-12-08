@@ -1,6 +1,7 @@
 using VNInstallation.Protocol.Contracts;
 using VNInstallation.Protocol.Serialization;
 using VNInstallation.Protocol.Transport;
+using System.Xml.Linq;
 
 namespace VnManager.PlayniteInstallation.Tests;
 
@@ -10,7 +11,25 @@ namespace VnManager.PlayniteInstallation.Tests;
 /// </summary>
 public sealed class ProtocolConsumerTests : IDisposable
 {
+    private const string ProtocolVersion = "1.0.0-alpha.10";
+    private const string ProtocolVersionProperty = "$(VNInstallationProtocolVersion)";
+
     private readonly string root = Path.Combine(Path.GetTempPath(), "PlayniteInstallationTests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public void Protocol_consumers_use_the_shared_protocol_version_property()
+    {
+        var repositoryRoot = FindRepositoryRoot();
+        var props = XDocument.Load(Path.Combine(repositoryRoot, "Directory.Build.props"));
+        var versionProperties = props.Descendants("VNInstallationProtocolVersion").ToList();
+
+        var versionProperty = Assert.Single(versionProperties);
+        Assert.Equal(ProtocolVersion, versionProperty.Value);
+
+        AssertProtocolReference(repositoryRoot, "VNManager", "PlayniteInstallation", "PlayniteInstallation.csproj");
+        AssertProtocolReference(repositoryRoot, "VNManager", "PlayniteInstallation.Tests", "PlayniteInstallation.Tests.csproj");
+        AssertProtocolReference(repositoryRoot, "VNManager", "PlaynitePlugin", "PlaynitePlugin.csproj");
+    }
 
     [Fact]
     public void Interaction_store_never_overwrites_requests_or_responses()
@@ -79,4 +98,33 @@ public sealed class ProtocolConsumerTests : IDisposable
     private static PlayniteInteractionRequest CreateInteractionRequest(InteractionKind kind) => new(
         1, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), @"K:\原本.rar", "fingerprint", kind,
         "Escolha", "Selecione o caminho", @"K:\ゲーム\本編", "Executáveis|*.exe", DateTimeOffset.UtcNow);
+
+    private static void AssertProtocolReference(string repositoryRoot, params string[] projectPath)
+    {
+        var project = XDocument.Load(Path.Combine([repositoryRoot, .. projectPath]));
+        var references = project.Descendants("PackageReference")
+            .Where(reference => (string?)reference.Attribute("Include") == "VNInstallation.Protocol")
+            .ToList();
+
+        var reference = Assert.Single(references);
+        Assert.Equal(ProtocolVersionProperty, (string?)reference.Attribute("Version"));
+        Assert.DoesNotContain(project.Descendants().Attributes("Version"), attribute => attribute.Value == ProtocolVersion);
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Directory.Build.props")) &&
+                Directory.Exists(Path.Combine(directory.FullName, "VNManager")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not find the Playnite VN Manager repository root.");
+    }
 }

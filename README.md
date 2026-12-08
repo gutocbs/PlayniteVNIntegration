@@ -56,11 +56,11 @@ The checked-in tool paths are examples. Do not commit local installation paths o
 
 ### Shared installation protocol verification
 
-`PlayniteInstallation` and `PlaynitePlugin` consume the exact
-`VNInstallation.Protocol` package version `1.0.0-alpha.8` from the local feed
-`..\Playnite VN Protocol\artifacts\packages`, resolved by `Directory.Build.props`
-(the repositories must sit side by side). Run the non-deploying cross-repository
-gate from the protocol checkout:
+`PlayniteInstallation` and `PlaynitePlugin` consume `VNInstallation.Protocol`
+through the `VNInstallationProtocolVersion` property and the local feed resolved by
+`Directory.Build.props` (the repositories must sit side by side). Package
+versioning, compatibility, and cross-repository gate ownership belong to the
+Protocol repository. Run its non-deploying gate from the protocol checkout:
 
 ```powershell
 pwsh -File "F:\Playnite Integration\Playnite VN Protocol\scripts\verify-consumers.ps1" `

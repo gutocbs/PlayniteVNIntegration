@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
+    <VNInstallationProtocolVersion>1.0.0-alpha.10</VNInstallationProtocolVersion>
     <_VNInstallationProtocolCanonicalSource>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\Playnite VN Protocol\artifacts\packages'))</_VNInstallationProtocolCanonicalSource>
     <_VNInstallationProtocolWorktreeSource>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\Playnite VN Protocol\artifacts\packages'))</_VNInstallationProtocolWorktreeSource>
   </PropertyGroup>
