@@ -162,28 +162,36 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         {
             _ = dispatch.DispatchPortableConfigurationAsync(outcome).ContinueWith(completed =>
             {
-                if (completed.IsFaulted || !completed.Result.OrchestratorActivated)
-                {
-                    HandleActivationFailure(
-                        uiDispatcher,
-                        () => CancelLiveInstall(request, publishCancellation: true),
-                        () => api.Notifications.Add("VNOrchestrator", "A configuração portátil não pôde ser iniciada.", NotificationType.Error));
-                }
+                HandleActivationFailure(
+                    completed,
+                    uiDispatcher,
+                    () => CancelLiveInstall(request, publishCancellation: true),
+                    () => api.Notifications.Add("VNOrchestrator", "A configuração portátil não pôde ser iniciada.", NotificationType.Error));
             });
             return;
         }
         _ = dispatch.DispatchInstallerLaunchAsync(outcome).ContinueWith(completed =>
         {
-            if (completed.IsFaulted || !completed.Result.OrchestratorActivated)
-            {
-                HandleActivationFailure(
-                    uiDispatcher,
-                    () => CancelLiveInstall(request, publishCancellation: true),
-                    () => api.Notifications.Add("VNOrchestrator", "O instalador não pôde ser iniciado.", NotificationType.Error));
-            }
+            HandleActivationFailure(
+                completed,
+                uiDispatcher,
+                () => CancelLiveInstall(request, publishCancellation: true),
+                () => api.Notifications.Add("VNOrchestrator", "O instalador não pôde ser iniciado.", NotificationType.Error));
         });
     }
 
+    internal static void HandleActivationFailure(Task<DispatchResult> completed, IResultReadyUiDispatcher uiDispatcher, Action requestCancellation, Action notifyUser)
+    {
+        if (completed.IsFaulted)
+        {
+            HandleActivationFailure(uiDispatcher, requestCancellation, notifyUser);
+            return;
+        }
+        if (!completed.Result.OrchestratorActivated)
+        {
+            HandleActivationFailure(uiDispatcher, requestCancellation, notifyUser);
+        }
+    }
     internal static void HandleActivationFailure(IResultReadyUiDispatcher uiDispatcher, Action requestCancellation, Action notifyUser)
     {
         requestCancellation();
