@@ -33,7 +33,7 @@ public sealed class SupervisorArgumentsTests
         Assert.True(parsed);
         Assert.Equal("Locale Emulator", arguments!.LauncherName);
         Assert.Equal(@"C:\Plugin\Configuration", arguments.ConfigurationDirectory);
-        Assert.Equal(@"C:\Plugin\launcher.log", arguments.LogPath);
+        Assert.Equal(@"C:\Plugin\vnmanager.log", arguments.LogPath);
         Assert.Empty(arguments.GameArguments);
     }
 

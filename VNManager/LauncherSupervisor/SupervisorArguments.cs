@@ -62,7 +62,7 @@ public sealed record SupervisorArguments(
                 Path.Combine(baseDirectory, "Configuration"))),
             Path.GetFullPath(values.GetValueOrDefault(
                 "--log",
-                Path.Combine(baseDirectory, "launcher.log"))),
+                Path.Combine(baseDirectory, "vnmanager.log"))),
             gameArguments);
         return true;
     }

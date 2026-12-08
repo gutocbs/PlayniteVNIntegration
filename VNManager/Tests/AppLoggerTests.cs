@@ -22,17 +22,22 @@ public sealed class AppLoggerTests
     }
 
     [Fact]
-    public void Write_FallsBackToBaseDirectory_When_LogPathHasNoDirectory()
+    public void Write_DiscardsFailureWithoutCreatingPidFallback()
     {
-        var fallbackPath = Path.Combine(AppContext.BaseDirectory, $".{Environment.ProcessId}");
+        using var files = new TemporaryFiles();
+        var basePath = Path.Combine(files.DirectoryPath, "logger-failure.log");
+        var fallbackPath = Path.Combine(
+            files.DirectoryPath,
+            $"logger-failure.{Environment.ProcessId}.log");
+        File.WriteAllText(basePath, "not a directory");
         File.Delete(fallbackPath);
 
         try
         {
-            new AppLogger("exec-1", Path.GetPathRoot(AppContext.BaseDirectory)!).Write(
+            new AppLogger("exec-1", Path.Combine(basePath, "log.txt")).Write(
                 LogLevel.Warning, "Component", "fallback message");
 
-            Assert.Contains("fallback message", File.ReadAllText(fallbackPath));
+            Assert.False(File.Exists(fallbackPath));
         }
         finally
         {

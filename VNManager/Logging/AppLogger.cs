@@ -28,19 +28,14 @@ public sealed class AppLogger : IAppLogger
         ArgumentException.ThrowIfNullOrWhiteSpace(component);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
-        string? line = null;
-
         try
         {
-            line = FormatLine(level, component, message, data);
+            var line = FormatLine(level, component, message, data);
             WriteLine(_logPath, line);
         }
         catch
         {
-            if (line is not null)
-            {
-                TryWriteFallback(line);
-            }
+            // Logging is auxiliary infrastructure and must never block launching.
         }
     }
 
@@ -112,22 +107,4 @@ public sealed class AppLogger : IAppLogger
         stream.Write(bytes);
     }
 
-    private void TryWriteFallback(string line)
-    {
-        try
-        {
-            var directory = Path.GetDirectoryName(_logPath) ?? AppContext.BaseDirectory;
-            var baseName = Path.GetFileNameWithoutExtension(_logPath);
-            var extension = Path.GetExtension(_logPath);
-            var fallbackPath = Path.Combine(
-                directory,
-                $"{baseName}.{Environment.ProcessId}{extension}");
-
-            WriteLine(fallbackPath, line);
-        }
-        catch
-        {
-            // Logging is auxiliary infrastructure and must never block launching.
-        }
-    }
 }

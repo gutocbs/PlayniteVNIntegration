@@ -14,6 +14,11 @@ public static class HostComposition
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(logPath);
 
+        var loggingOptions = LoggingOptionsLoader.LoadOrDefault(
+            Path.Combine(configurationDirectory, "logging.json"));
+        var dailyLogPath = DailyLogFiles.ResolvePath(logPath, DateOnly.FromDateTime(DateTime.Now));
+        DailyLogFiles.ApplyRetention(dailyLogPath, loggingOptions.MaxLogFiles);
+
         var localeEmulatorOptions = LocaleEmulatorOptionsLoader.Load(
             Path.Combine(configurationDirectory, "locale-emulator.json"));
         var noRegionLoaderOptions = NoRegionLoaderOptionsLoader.Load(
@@ -23,7 +28,7 @@ public static class HostComposition
 
         (IAppLogger Logger, ProcessMonitor Monitor, ProcessCleanup Cleanup) CreateSupervision(string executionId)
         {
-            IAppLogger logger = new AppLogger(executionId, logPath);
+            IAppLogger logger = new AppLogger(executionId, dailyLogPath);
             return (
                 logger,
                 new ProcessMonitor(processManagementOptions, logger),
