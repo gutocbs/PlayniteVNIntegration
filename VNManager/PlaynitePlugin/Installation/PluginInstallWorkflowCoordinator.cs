@@ -164,8 +164,10 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
             {
                 if (completed.IsFaulted || !completed.Result.OrchestratorActivated)
                 {
-                    CancelLiveInstall(request, publishCancellation: true);
-                    api.Notifications.Add("VNOrchestrator", "A configuração portátil não pôde ser iniciada.", NotificationType.Error);
+                    HandleActivationFailure(
+                        uiDispatcher,
+                        () => CancelLiveInstall(request, publishCancellation: true),
+                        () => api.Notifications.Add("VNOrchestrator", "A configuração portátil não pôde ser iniciada.", NotificationType.Error));
                 }
             });
             return;
@@ -174,12 +176,19 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         {
             if (completed.IsFaulted || !completed.Result.OrchestratorActivated)
             {
-                CancelLiveInstall(request, publishCancellation: true);
-                api.Notifications.Add("VNOrchestrator", "O instalador não pôde ser iniciado.", NotificationType.Error);
+                HandleActivationFailure(
+                    uiDispatcher,
+                    () => CancelLiveInstall(request, publishCancellation: true),
+                    () => api.Notifications.Add("VNOrchestrator", "O instalador não pôde ser iniciado.", NotificationType.Error));
             }
         });
     }
 
+    internal static void HandleActivationFailure(IResultReadyUiDispatcher uiDispatcher, Action requestCancellation, Action notifyUser)
+    {
+        requestCancellation();
+        uiDispatcher.BeginInvoke(notifyUser);
+    }
     private void CancelLiveInstall(InstallationRequest request, bool publishCancellation)
     {
         if (publishCancellation)
