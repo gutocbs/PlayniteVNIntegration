@@ -49,7 +49,7 @@ public sealed class OrchestratorDispatchServiceTests : IDisposable
 
         publisher.Set();
 
-        Assert.True(callbackObserved.Wait(TimeSpan.FromSeconds(1)));
+        Assert.True(callbackObserved.Wait(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class OrchestratorDispatchServiceTests : IDisposable
 
         signal.Set();
 
-        Assert.True(processed.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(processed.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(1, dispatcher.CallCount);
     }
 
