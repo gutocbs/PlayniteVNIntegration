@@ -45,7 +45,7 @@ public static class SupervisorPlayAction
         $"ExecutableName='{ToSingleLine(Path.GetFileName(executablePath))}', " +
         $"ArgumentsPresent={!string.IsNullOrWhiteSpace(arguments)}.";
 
-    private static string ToSingleLine(string value) =>
+    internal static string ToSingleLine(string value) =>
         (value ?? string.Empty)
             .Replace("\r", "\\r")
             .Replace("\n", "\\n");

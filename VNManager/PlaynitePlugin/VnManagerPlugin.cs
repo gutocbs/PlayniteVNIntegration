@@ -85,7 +85,7 @@ public sealed class VnManagerPlugin : GenericPlugin
 
     public override IEnumerable<PlayController> GetPlayActions(GetPlayActionsArgs args)
     {
-        _logger.Debug($"Evaluating dynamic Play Action for game '{args.Game.Name}' ({args.Game.Id}).");
+        _logger.Debug($"Evaluating dynamic Play Action for game '{SupervisorPlayAction.ToSingleLine(args.Game.Name)}' ({args.Game.Id}).");
         var launcherName = SupervisorPlayAction.FindLauncherName(
             args.Game.Features?.Select(feature => feature.Name) ?? Enumerable.Empty<string>());
         if (launcherName is null)
@@ -99,7 +99,7 @@ public sealed class VnManagerPlugin : GenericPlugin
             args.Game.GameActions ?? Enumerable.Empty<GameAction>());
         if (action is null)
         {
-            _logger.Warn($"Launcher feature found but no File action exists for '{args.Game.Name}'.");
+            _logger.Warn($"Launcher feature found but no File action exists for '{SupervisorPlayAction.ToSingleLine(args.Game.Name)}'.");
             yield break;
         }
 

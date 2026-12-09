@@ -8,6 +8,18 @@ namespace VnManager.PlaynitePlugin.Tests;
 public sealed class SupervisorPlayActionTests
 {
     [Fact]
+    public void ToSingleLine_EscapesLineBreaksInGameNames()
+    {
+        var gameName = "First line\r\nSecond line";
+
+        var value = SupervisorPlayAction.ToSingleLine(gameName);
+
+        Assert.Equal("First line\\r\\nSecond line", value);
+        Assert.DoesNotContain('\r', value);
+        Assert.DoesNotContain('\n', value);
+    }
+
+    [Fact]
     public void BuildDiagnosticMessage_UsesOnlySafeSingleLineFields()
     {
         const string gameName = "Game\r\n秘密";
