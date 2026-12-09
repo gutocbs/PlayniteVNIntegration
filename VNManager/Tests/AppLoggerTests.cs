@@ -8,7 +8,7 @@ public sealed class AppLoggerTests
     public void Write_EscapesMessageAndDataValues()
     {
         using var files = new TemporaryFiles();
-        var logPath = Path.Combine(files.DirectoryPath, "launcher.log");
+        var logPath = Path.Combine(files.DirectoryPath, "vnmanager.log");
 
         new AppLogger("exec-1", logPath).Write(
             LogLevel.Info,

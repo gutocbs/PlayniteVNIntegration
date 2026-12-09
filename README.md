@@ -51,6 +51,7 @@ Update the configuration copied beside `LauncherSupervisor.exe` before launching
 - `VNManager/LauncherSupervisor/Configuration/locale-emulator.json` — Locale Emulator executable and profile.
 - `VNManager/LauncherSupervisor/Configuration/no-region-loader.json` — absolute path to `NoRegion Loader.exe`.
 - `VNManager/LauncherSupervisor/Configuration/process-management.json` — monitored executables, start timeouts, and cleanup rules.
+- `VNManager/LauncherSupervisor/Configuration/logging.json` — maximum number of daily shared log files (`MaxLogFiles`, default `14`).
 
 The checked-in tool paths are examples. Do not commit local installation paths or game-specific configuration.
 

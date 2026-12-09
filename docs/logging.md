@@ -2,63 +2,37 @@
 
 ## Objetivo
 
-Todos os componentes .NET usam o mesmo modelo lógico de logging, com formato e
-propriedades consistentes. A implementação fica no projeto `Logging`
-(`IAppLogger` / `AppLogger`), que não conhece nenhum componente consumidor:
+O supervisor, os launchers e o gerenciamento de processos escrevem no mesmo
+arquivo diário. O plugin do Playnite continua usando somente o log interno do
+Playnite (`LogManager.GetLogger`); os dois fluxos não são misturados.
 
-```text
-Launchers ──────────┐
-Launcher.Supervision ┼──> Logging
-ProcessManagement ──┘
+A implementação fica no projeto `Logging` (`IAppLogger` / `AppLogger`). Os
+callers informam o evento; timestamp, formato, arquivo e encoding pertencem ao
+logger.
+
+## Arquivo diário e retenção
+
+`--log` recebe um caminho-base. Sem o argumento, o base é
+`<supervisor>\vnmanager.log`. Para cada data local, o supervisor resolve esse
+base uma vez para `<nome>-yyyy-MM-dd<extensão>` — por exemplo,
+`vnmanager-2026-12-08.log` — e compartilha esse arquivo entre todos os
+componentes daquela execução.
+
+Cada escrita é em append, UTF-8 sem BOM, com compartilhamento de leitura e
+escrita; nenhum handle fica aberto durante o jogo. Não há arquivo alternativo
+por PID: uma falha de escrita é descartada e nunca impede o launch.
+
+`<configuration-directory>\logging.json` controla a retenção:
+
+```json
+{ "MaxLogFiles": 14 }
 ```
 
-O plugin do Playnite registra seus próprios eventos no log do Playnite
-(`LogManager.GetLogger`), fora deste modelo.
-
----
-
-## Interface
-
-```csharp
-logger.Write(
-    LogLevel.Info,
-    "LocaleEmulator",
-    "Locale Emulator command started",
-    new Dictionary<string, object?> { ["ProcessId"] = 18432 });
-```
-
-O caller informa somente o evento. Timestamp, formatação, arquivo de destino e
-encoding são responsabilidade do logger.
-
-## Propriedades
-
-### Level
-
-`Debug`, `Info`, `Warning` e `Error` (`LogLevel`). No arquivo aparece em maiúsculas.
-
-### Component
-
-Origem lógica do evento, por exemplo `LocaleEmulator`, `NoRegionLoader`,
-`ProcessMonitor` e `ProcessCleanup`.
-
-### Message
-
-Descrição legível do evento, sem prefixos manuais como `[INFO]`.
-
-### Data
-
-Dicionário opcional de propriedades do evento (`Executable`, `ProcessId`,
-`ProcessName`, `Error`…). O formato de `Data` não faz parte do contrato dos
-launchers.
-
-## ExecutionId
-
-Cada tentativa de execução tem um `ExecutionId` único, criado pelo
-`LauncherSupervisor` (GUID) e propagado no `LaunchRequest` e no logger criado
-pelo `HostComposition` para aquela execução. Todos os eventos da mesma tentativa
-compartilham o mesmo identificador.
-
----
+`MaxLogFiles` é o número máximo de arquivos diários do mesmo base, incluindo o
+arquivo ativo. Aceita valores de `1` a `365`; configuração ausente, inválida ou
+ilegível usa `14`. A retenção roda antes do launch, só considera arquivos com o
+nome diário exato no mesmo diretório e preserva o arquivo ativo. Falhas de
+retenção não impedem o launch.
 
 ## Formato
 
@@ -73,26 +47,18 @@ Exemplo:
 ```
 
 - Timestamp local `yyyy-MM-dd HH:mm:ss.fff zzz`, cultura invariante.
-- Quebras de linha em `ExecutionId`, `Component` e `Message` viram `\r` / `\n`.
-- Em valores de `Data`, `\` vira `\\`, quebras de linha viram `\r` / `\n` e `;`
-  vira `\;`. `null` é escrito como `null`.
+- `Level` é `Debug`, `Info`, `Warning` ou `Error`.
+- `ExecutionId` correlaciona uma tentativa de execução.
+- Quebras de linha em `ExecutionId`, `Component` e `Message` são neutralizadas.
+- Em valores de `Data`, `\` vira `\\`, quebras de linha são neutralizadas e `;`
+  vira `\;`; `null` é escrito como `null`.
 
 O formato físico é interno ao logger; consumidores não devem depender dele.
 
-## Arquivo de log
+## Dados de diagnóstico
 
-Por padrão, `launcher.log` ao lado do `LauncherSupervisor.exe` (configurável com
-`--log`). Cada escrita abre o arquivo em append com compartilhamento de leitura e
-escrita, grava a linha em UTF-8 sem BOM e fecha o handle; nenhum lock é mantido
-durante o jogo.
-
-## Falhas no logger
-
-Uma falha de log nunca impede o launch. Se a escrita falhar, o logger tenta um
-arquivo por processo (`launcher.<pid>.log`) no mesmo diretório; se isso também
-falhar, o evento é descartado silenciosamente.
-
-## Evoluções futuras
-
-Rotação e retenção de arquivos, logs em JSON, filtros e nível mínimo
-configurável podem ser adicionados sem mudar os callers.
+Os diagnósticos podem registrar identificador e nome do jogo, launcher lógico,
+nome-base do executável, presença de argumentos, identificadores de processo e
+tipo de exceção. Não devem registrar caminhos absolutos, linha de comando,
+argumentos brutos, conteúdo de exceções nem stack traces. Isso preserva a
+utilidade operacional sem expor dados locais nos logs.
