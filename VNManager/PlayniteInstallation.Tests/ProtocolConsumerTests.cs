@@ -11,7 +11,7 @@ namespace VnManager.PlayniteInstallation.Tests;
 /// </summary>
 public sealed class ProtocolConsumerTests : IDisposable
 {
-    private const string ProtocolVersion = "1.0.0-alpha.10";
+    private const string ProtocolVersion = "1.0.0-alpha.11";
     private const string ProtocolVersionProperty = "$(VNInstallationProtocolVersion)";
 
     private readonly string root = Path.Combine(Path.GetTempPath(), "PlayniteInstallationTests", Guid.NewGuid().ToString("N"));
@@ -60,13 +60,15 @@ public sealed class ProtocolConsumerTests : IDisposable
     [Theory]
     [InlineData(InteractionKind.SelectInstallerExecutable, InteractionOutcome.Selected)]
     [InlineData(InteractionKind.SelectInstallationDirectory, InteractionOutcome.Cancelled)]
-    [InlineData(InteractionKind.SelectGameExecutable, InteractionOutcome.Confirmed)]
+    [InlineData(InteractionKind.SelectGameExecutable, InteractionOutcome.Selected)]
+    [InlineData(InteractionKind.ConfirmDirectInstallerLaunch, InteractionOutcome.Confirmed)]
     [InlineData(InteractionKind.ConfirmDirectInstallerLaunch, InteractionOutcome.Declined)]
     public void Interaction_contract_round_trips_all_kinds_and_outcomes(InteractionKind kind, InteractionOutcome outcome)
     {
         var request = CreateInteractionRequest(kind);
+        var selectedPath = outcome == InteractionOutcome.Selected ? @"K:\ゲーム\本編\game.exe" : null;
         var response = new PlayniteInteractionResponse(1, request.InteractionId, request.RequestId, request.WorkflowId,
-            request.PlayniteGameId, kind, outcome, @"K:\ゲーム\本編\game.exe", DateTimeOffset.UtcNow);
+            request.PlayniteGameId, kind, outcome, selectedPath, DateTimeOffset.UtcNow);
         var requestJson = ProtocolV1.Serialize(request).TrimEnd('}') + ",\"futureField\":true}";
         var responseJson = ProtocolV1.Serialize(response).TrimEnd('}') + ",\"futureField\":true}";
 

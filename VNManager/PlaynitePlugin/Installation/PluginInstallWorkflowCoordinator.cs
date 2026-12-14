@@ -53,7 +53,9 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         Action<string> notifyActivationFailure)
     {
         this.api = api;
-        store = new AtomicTransportFileStore(new TransportPaths(transportRoot));
+        store = new AtomicTransportFileStore(
+            new TransportPaths(transportRoot),
+            issue => logger.Warn(TransportReadIssueLogFormatter.Format(issue)));
         dispatch = new OrchestratorDispatchService(store, new OrchestratorProcessActivator(orchestratorPath));
         this.installCompletions = installCompletions ?? new PendingInstallCompletionRegistry();
         this.dispatchPortableConfiguration = dispatchPortableConfiguration ?? (prepared => dispatch.DispatchPortableConfigurationAsync(prepared));

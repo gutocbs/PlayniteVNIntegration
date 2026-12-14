@@ -41,7 +41,7 @@ public sealed class InteractionRequestProcessorTests : IDisposable
         var store = Store();
         var answered = Request();
         store.WriteInteractionRequest(answered);
-        store.WriteInteractionResponse(Response(answered, InteractionOutcome.Selected));
+        store.WriteInteractionResponse(Response(answered, @"K:\game.exe"));
         var cancelled = Request();
         store.WriteInteractionRequest(cancelled);
         var dialog = new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Cancelled, null, null));
@@ -78,7 +78,7 @@ public sealed class InteractionRequestProcessorTests : IDisposable
         store.WriteInteractionRequest(superseded);
         store.WriteInteractionRequest(mismatched);
         store.WriteInteractionRequest(replacement);
-        var dialog = new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Confirmed, null, null));
+        var dialog = new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Selected, @"K:\game.exe", null));
 
         var summary = new InteractionRequestProcessor(
             store,
@@ -131,7 +131,11 @@ public sealed class InteractionRequestProcessorTests : IDisposable
     public void Cancelled_configuration_writes_a_cancelled_response_without_paths()
     {
         var store = Store();
-        var request = Request(InteractionKind.ConfigureInstallation);
+        var request = Request(InteractionKind.ConfigureInstallation) with
+        {
+            Configuration = new InstallationConfigurationPrompt(
+                InstallationFlowKind.Portable, @"D:\Games", @"D:\Games\game.exe", new[] { @"D:\Games\game.exe" })
+        };
         store.WriteInteractionRequest(request);
 
         new InteractionRequestProcessor(
@@ -354,9 +358,10 @@ public sealed class InteractionRequestProcessorTests : IDisposable
         Assert.Empty(store.ReadInteractionResponses());
     }
     [Fact]
-    public void Unknown_interaction_kind_is_rejected_without_showing_a_dialog_or_writing_a_response()
+    public void Unknown_interaction_kind_is_quarantined_without_showing_a_dialog_or_writing_a_response()
     {
-        var store = Store();
+        var issues = new List<TransportReadIssue>();
+        var store = new AtomicTransportFileStore(new TransportPaths(root), issues.Add);
         var request = Request((InteractionKind)999);
         store.WriteInteractionRequest(request);
         var dialog = new RecordingDialog(new InteractionDialogResult(InteractionOutcome.Confirmed, null, null));
@@ -364,20 +369,17 @@ public sealed class InteractionRequestProcessorTests : IDisposable
         var summary = new InteractionRequestProcessor(store, dialog, AcceptingValidator(), new RecordingWakeSignal()).ProcessPending();
 
         Assert.Equal(0, summary.Processed);
-        var rejection = Assert.Single(summary.Rejected);
-        Assert.Equal(request.InteractionId, rejection.InteractionId);
-        Assert.Equal(request.RequestId, rejection.RequestId);
-        Assert.Equal(request.WorkflowId, rejection.WorkflowId);
-        Assert.Equal(request.PlayniteGameId, rejection.PlayniteGameId);
-        Assert.Equal(ProtocolErrorCode.UnsupportedInteractionKind, rejection.ErrorCode);
-        Assert.NotNull(rejection.Reason);
+        Assert.Empty(summary.Rejected);
+        var issue = Assert.Single(issues);
+        Assert.Equal(TransportReadFailureReason.UnsupportedInteractionKind, issue.Reason);
+        Assert.True(issue.Quarantined);
         Assert.Equal(0, dialog.CallCount);
         Assert.Empty(store.ReadInteractionResponses());
     }
 
     private AtomicTransportFileStore Store() => new(new TransportPaths(root));
     private static PlayniteInteractionRequest Request(InteractionKind kind = InteractionKind.SelectGameExecutable) => new(1, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), @"K:\game.rar", "fingerprint", kind, "Caption", "Purpose", @"K:\ゲーム", "Executable files|*.exe", DateTimeOffset.UtcNow);
-    private static PlayniteInteractionResponse Response(PlayniteInteractionRequest request, InteractionOutcome outcome) => new(1, request.InteractionId, request.RequestId, request.WorkflowId, request.PlayniteGameId, request.Kind, outcome, null, DateTimeOffset.UtcNow);
+    private static PlayniteInteractionResponse Response(PlayniteInteractionRequest request, string selectedPath) => new(1, request.InteractionId, request.RequestId, request.WorkflowId, request.PlayniteGameId, request.Kind, InteractionOutcome.Selected, selectedPath, DateTimeOffset.UtcNow);
     private static InteractionValidationResult Accepted() => new(true, ProtocolErrorCode.None, null);
     private static PredicateValidator AcceptingValidator() => new(_ => Accepted());
     private static PredicateValidator RejectingValidator() => new(_ => new InteractionValidationResult(false, ProtocolErrorCode.SourceFingerprintMismatch, "Request is stale."));
