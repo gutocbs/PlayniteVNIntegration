@@ -1,15 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Windows.Controls;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using Playnite.SDK.Events;
+using VnManager.PlayniteInstallation.Configuration;
 using VnManager.PlaynitePlugin.Importing;
 using VnManager.PlaynitePlugin.Installation;
 using VnManager.PlaynitePlugin.Launching;
+using VnManager.PlaynitePlugin.Settings;
 
 namespace VnManager.PlaynitePlugin;
 
@@ -22,6 +26,7 @@ public sealed class VnManagerPlugin : GenericPlugin
     public VnManagerPlugin(IPlayniteAPI api) : base(api)
     {
         InstallPrivateAssemblyResolver();
+        Properties = new GenericPluginProperties { HasSettings = true };
         var transportRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VNOrchestrator", "Transport");
         var orchestratorPath = Path.Combine(GetPluginUserDataPath(), "VNInstallOrchestrator.exe");
         _installCoordinator = new PluginInstallWorkflowCoordinator(api, transportRoot, orchestratorPath);
@@ -67,6 +72,28 @@ public sealed class VnManagerPlugin : GenericPlugin
     {
         yield return CreateMainMenuItem("Importar arquivos...", () => RunArchiveImport(ArchiveImportMode.Import));
         yield return CreateMainMenuItem("Atualizar caminhos...", () => RunArchiveImport(ArchiveImportMode.UpdatePaths));
+        yield return CreateMainMenuItem("Configurações...", () => PlayniteApi.MainView.OpenPluginSettings(Id));
+    }
+
+    public override ISettings GetSettings(bool firstRunSettings) => new VnManagerSettings(
+        new PluginConfigurationStore(
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "VNOrchestrator",
+                "Settings",
+                ConfigurationFiles.Settings),
+            Path.Combine(GetPluginUserDataPath(), "Configuration")),
+        IsInstallerRunning,
+        new PlayniteSettingsPrompts(PlayniteApi),
+        _logger);
+
+    public override UserControl GetSettingsView(bool firstRunView) => new VnManagerSettingsView();
+
+    private static bool IsInstallerRunning()
+    {
+        var processes = Process.GetProcessesByName("VNInstallOrchestrator");
+        foreach (var process in processes) process.Dispose();
+        return processes.Length > 0;
     }
 
     private static MainMenuItem CreateMainMenuItem(string description, Action action) => new()

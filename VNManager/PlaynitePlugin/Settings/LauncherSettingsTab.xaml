@@ -1,0 +1,70 @@
+<UserControl x:Class="VnManager.PlaynitePlugin.Settings.LauncherSettingsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+            <Style x:Key="HiddenWithProfiles" TargetType="StackPanel">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasProfiles}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,12">
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,6" Text="Locale Emulator" />
+            <Border Style="{StaticResource SectionLine}" />
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Executável" />
+                <TextBox Grid.Column="1" VerticalContentAlignment="Center" AutomationProperties.Name="Executável do Locale Emulator"
+                         Text="{Binding Values.LocaleEmulatorExecutable, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Margin="8,0,0,0" Padding="12,3" Content="Procurar..." Click="BrowseLocaleEmulatorClick" />
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,5,12,0" Text="Perfil" />
+                <StackPanel Grid.Column="1">
+                    <ComboBox AutomationProperties.Name="Perfil" Visibility="{Binding HasProfiles, Converter={StaticResource VisibleWhenTrue}}"
+                              ItemsSource="{Binding Profiles}" DisplayMemberPath="Name" SelectedValuePath="Id"
+                              SelectedValue="{Binding Values.LocaleEmulatorProfileId}" />
+                    <TextBlock Style="{StaticResource FieldHint}" Visibility="{Binding HasProfiles, Converter={StaticResource VisibleWhenTrue}}"
+                               Text="Lista lida do LEConfig.xml do Locale Emulator." />
+                    <StackPanel Style="{StaticResource HiddenWithProfiles}">
+                        <TextBox AutomationProperties.Name="Identificador do perfil"
+                                 Text="{Binding Values.LocaleEmulatorProfileId, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource FieldHint}"
+                                   Text="Não foi possível ler os perfis do Locale Emulator. Informe o identificador (Guid) que está no LEConfig.xml." />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource SectionTitle}" Text="NoRegionLoader" />
+            <Border Style="{StaticResource SectionLine}" />
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Executável" />
+                <TextBox Grid.Column="1" VerticalContentAlignment="Center" AutomationProperties.Name="Executável do NoRegionLoader"
+                         Text="{Binding Values.NoRegionLoaderExecutable, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Margin="8,0,0,0" Padding="12,3" Content="Procurar..." Click="BrowseNoRegionLoaderClick" />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

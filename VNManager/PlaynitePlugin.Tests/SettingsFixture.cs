@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Playnite.SDK;
+using VnManager.PlayniteInstallation.Configuration;
+using VnManager.PlaynitePlugin.Settings;
+
+namespace VnManager.PlaynitePlugin.Tests;
+
+/// <summary>A settings page over temporary configuration files.</summary>
+internal sealed class SettingsFixture : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "VnManager.Tests." + Guid.NewGuid().ToString("N"));
+
+    public SettingsFixture()
+    {
+        Directory.CreateDirectory(_directory);
+        Write("LEConfig.xml", """<LEConfig><Profiles><Profile Name="Japanese" Guid="id-1" /><Profile Name="Japanese (Admin)" Guid="id-2" /></Profiles></LEConfig>""");
+        Write("settings.json", """{"StagingRoot":"K:\\Staging","PortableLibraryRoot":"K:\\Games"}""");
+        Write("locale-emulator.json", $$"""{"localeEmulatorExecutable":"{{PathOf("LEProc.exe").Replace(@"\", @"\\")}}","profileId":"id-2","pollingInterval":"00:00:01"}""");
+        Settings = new VnManagerSettings(
+            new PluginConfigurationStore(PathOf("settings.json"), _directory),
+            () => false,
+            Prompts,
+            LogManager.GetLogger());
+    }
+
+    public VnManagerSettings Settings { get; }
+
+    public FakePrompts Prompts { get; } = new();
+
+    public string PathOf(string fileName) => Path.Combine(_directory, fileName);
+
+    public string Read(string fileName) => File.ReadAllText(PathOf(fileName));
+
+    public void Write(string fileName, string content) => File.WriteAllText(PathOf(fileName), content);
+
+    public void Dispose()
+    {
+        foreach (var file in Directory.GetFiles(_directory)) File.SetAttributes(file, FileAttributes.Normal);
+        Directory.Delete(_directory, recursive: true);
+    }
+
+    public sealed class FakePrompts : ISettingsPrompts
+    {
+        public string? Selection { get; set; }
+        public bool ReplaceInvalidFiles { get; set; }
+        public List<string> ConfirmedFiles { get; } = [];
+        public List<string> FailedFiles { get; } = [];
+
+        public string? SelectFolder(string initial) => Selection;
+        public string? SelectExecutable(string initial) => Selection;
+
+        public bool ConfirmReplacingInvalidFile(string fileName)
+        {
+            ConfirmedFiles.Add(fileName);
+            return ReplaceInvalidFiles;
+        }
+
+        public void ShowSaveFailure(IReadOnlyCollection<string> fileNames) => FailedFiles.AddRange(fileNames);
+    }
+}

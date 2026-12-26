@@ -1,0 +1,38 @@
+<UserControl x:Class="VnManager.PlaynitePlugin.Settings.LogSettingsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,12">
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,6" Text="Dias de uso mantidos" />
+            <Border Style="{StaticResource SectionLine}" />
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Execução dos jogos" />
+                <TextBox Grid.Column="1" AutomationProperties.Name="Dias de log da execução dos jogos"
+                         Text="{Binding Values.LauncherLogDays, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Instalação" />
+                <TextBox Grid.Column="1" AutomationProperties.Name="Dias de log da instalação"
+                         Text="{Binding Values.InstallerLogDays, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+            <TextBlock Style="{StaticResource FieldHint}" Text="Cada dia de uso gera um arquivo de log. Com 14, ficam os logs dos 14 dias de uso mais recentes; dias sem uso não contam." />
+            <TextBlock Style="{StaticResource FieldHint}" Text="Aceita de 1 a 365." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

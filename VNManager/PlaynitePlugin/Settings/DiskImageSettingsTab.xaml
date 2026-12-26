@@ -1,0 +1,49 @@
+<UserControl x:Class="VnManager.PlaynitePlugin.Settings.DiskImageSettingsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,12">
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,6" Text="Programa" />
+            <Border Style="{StaticResource SectionLine}" />
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="VirtualCloneDrive" />
+                <TextBox Grid.Column="1" VerticalContentAlignment="Center" AutomationProperties.Name="VirtualCloneDrive"
+                         Text="{Binding Values.VirtualCloneDriveExecutable, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Margin="8,0,0,0" Padding="12,3" Content="Procurar..." Click="BrowseProgramClick" />
+            </Grid>
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Tempos" />
+            <Border Style="{StaticResource SectionLine}" />
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Tempo máximo para montar (segundos)" />
+                <TextBox Grid.Column="1" AutomationProperties.Name="Tempo máximo para montar (segundos)"
+                         Text="{Binding Values.MountTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Espera pela reprodução automática (segundos)" />
+                <TextBox Grid.Column="1" AutomationProperties.Name="Espera pela reprodução automática (segundos)"
+                         Text="{Binding Values.AutoPlayWindowSeconds, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

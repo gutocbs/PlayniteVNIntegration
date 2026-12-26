@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using VnManager.PlaynitePlugin.Settings;
+
+namespace VnManager.PlaynitePlugin.Tests;
+
+public sealed class VnManagerSettingsViewTests : IDisposable
+{
+    private readonly SettingsFixture _fixture = new();
+
+    public void Dispose() => _fixture.Dispose();
+
+    [Fact]
+    public void Each_subject_has_a_scrollable_tab() => StaThread.Run(() =>
+    {
+        var tabs = CreateView().Tabs.Items.Cast<TabItem>().ToArray();
+
+        Assert.Equal(["Instalação", "Imagens de disco", "Launchers", "Processos", "Logs"], tabs.Select(tab => (string)tab.Header));
+        Assert.All(tabs, tab => Assert.Single(Descendants<ScrollViewer>(tab)));
+    });
+
+    [Fact]
+    public void Log_tab_explains_the_number() => StaThread.Run(() =>
+    {
+        var texts = Descendants<TextBlock>((TabItem)CreateView().Tabs.Items[4]).Select(text => text.Text).ToArray();
+
+        Assert.Contains("Cada dia de uso gera um arquivo de log. Com 14, ficam os logs dos 14 dias de uso mais recentes; dias sem uso não contam.", texts);
+        Assert.Contains("Aceita de 1 a 365.", texts);
+    });
+
+    [Fact]
+    public void Every_field_edits_its_own_value() => StaThread.Run(() =>
+    {
+        var view = CreateView();
+        var values = _fixture.Settings.Values;
+        var fields = new Dictionary<string, Func<string>>
+        {
+            ["Extração temporária"] = () => values.StagingRoot,
+            ["Jogos portáteis"] = () => values.PortableLibraryRoot,
+            ["VirtualCloneDrive"] = () => values.VirtualCloneDriveExecutable,
+            ["Tempo máximo para montar (segundos)"] = () => values.MountTimeoutSeconds,
+            ["Espera pela reprodução automática (segundos)"] = () => values.AutoPlayWindowSeconds,
+            ["Executável do Locale Emulator"] = () => values.LocaleEmulatorExecutable,
+            ["Executável do NoRegionLoader"] = () => values.NoRegionLoaderExecutable,
+            ["Identificador do perfil"] = () => values.LocaleEmulatorProfileId,
+            ["Processos monitorados"] = () => values.MonitorProcesses,
+            ["Tempo máximo para o jogo abrir (segundos)"] = () => values.GameStartTimeoutSeconds,
+            ["Espera pelos processos monitorados (segundos)"] = () => values.MonitorWindowSeconds,
+            ["Encerrar processos"] = () => values.CleanupProcesses,
+            ["Parar serviços"] = () => values.CleanupServices,
+            ["Dias de log da execução dos jogos"] = () => values.LauncherLogDays,
+            ["Dias de log da instalação"] = () => values.InstallerLogDays
+        };
+        var boxes = view.Tabs.Items.Cast<TabItem>().SelectMany(Descendants<TextBox>).ToDictionary(AutomationProperties.GetName);
+
+        Assert.Equal(fields.Keys.OrderBy(name => name), boxes.Keys.OrderBy(name => name));
+        foreach (var field in fields)
+        {
+            Assert.Equal(field.Value(), boxes[field.Key].Text);
+            boxes[field.Key].Text = "edited " + field.Key;
+            Assert.Equal("edited " + field.Key, field.Value());
+        }
+    });
+
+    [Fact]
+    public void Profile_is_chosen_by_name_and_survives_a_missing_list() => StaThread.Run(() =>
+    {
+        var view = CreateView();
+        var values = _fixture.Settings.Values;
+        var combo = Descendants<ComboBox>((TabItem)view.Tabs.Items[2]).Single();
+        var executable = values.LocaleEmulatorExecutable;
+        Assert.Equal("id-2", combo.SelectedValue);
+
+        combo.SelectedValue = "id-1";
+        Assert.Equal("id-1", values.LocaleEmulatorProfileId);
+
+        values.LocaleEmulatorExecutable = @"C:\nowhere\LEProc.exe";
+        ProcessBindings();
+        Assert.Equal("id-1", values.LocaleEmulatorProfileId);
+        Assert.Equal(Visibility.Collapsed, combo.Visibility);
+
+        values.LocaleEmulatorExecutable = executable;
+        ProcessBindings();
+        Assert.Equal(Visibility.Visible, combo.Visibility);
+        Assert.Equal("id-1", combo.SelectedValue);
+
+        _fixture.Settings.CancelEdit();
+        _fixture.Settings.BeginEdit();
+        ProcessBindings();
+        Assert.Equal("id-2", combo.SelectedValue);
+        Assert.Equal("id-2", _fixture.Settings.Values.LocaleEmulatorProfileId);
+    });
+
+    [Fact]
+    public void Browsing_replaces_only_a_confirmed_path() => StaThread.Run(() =>
+    {
+        var button = Descendants<Button>((TabItem)CreateView().Tabs.Items[0]).First();
+
+        Click(button);
+        Assert.Equal(@"K:\Staging", _fixture.Settings.Values.StagingRoot);
+
+        _fixture.Prompts.Selection = @"L:\Chosen";
+        Click(button);
+        Assert.Equal(@"L:\Chosen", _fixture.Settings.Values.StagingRoot);
+    });
+
+    [Fact]
+    public void Rules_can_be_added_and_removed() => StaThread.Run(() =>
+    {
+        var tab = (TabItem)CreateView().Tabs.Items[3];
+        var buttons = Descendants<Button>(tab).ToDictionary(button => (string)button.Content);
+        var rules = _fixture.Settings.Values.ExecutableRules;
+
+        Click(buttons["Adicionar"]);
+        Click(buttons["Adicionar"]);
+        rules[0].Name = "first.exe";
+        Descendants<DataGrid>(tab).Single().SelectedItem = rules[1];
+        Click(buttons["Remover"]);
+
+        Assert.Equal("first.exe", Assert.Single(rules).Name);
+    });
+
+    private VnManagerSettingsView CreateView()
+    {
+        var view = new VnManagerSettingsView { DataContext = _fixture.Settings };
+        _fixture.Settings.BeginEdit();
+        ProcessBindings();
+        return view;
+    }
+
+    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+    private static void ProcessBindings() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) => LogicalTreeHelper.GetChildren(root)
+        .OfType<DependencyObject>()
+        .SelectMany(child => (child is T match ? new[] { match } : []).Concat(Descendants<T>(child)));
+}

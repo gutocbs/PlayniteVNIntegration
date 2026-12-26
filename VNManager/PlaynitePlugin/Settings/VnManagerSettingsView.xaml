@@ -1,0 +1,27 @@
+<UserControl x:Class="VnManager.PlaynitePlugin.Settings.VnManagerSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:VnManager.PlaynitePlugin.Settings"
+             Foreground="{DynamicResource TextBrush}">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource WarningBrush}" Text="{Binding LoadWarning}" TextWrapping="Wrap">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Margin" Value="0,0,0,12" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding LoadWarning}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <TabControl x:Name="Tabs">
+            <TabItem Header="Instalação"><settings:InstallationSettingsTab /></TabItem>
+            <TabItem Header="Imagens de disco"><settings:DiskImageSettingsTab /></TabItem>
+            <TabItem Header="Launchers"><settings:LauncherSettingsTab /></TabItem>
+            <TabItem Header="Processos"><settings:ProcessSettingsTab /></TabItem>
+            <TabItem Header="Logs"><settings:LogSettingsTab /></TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

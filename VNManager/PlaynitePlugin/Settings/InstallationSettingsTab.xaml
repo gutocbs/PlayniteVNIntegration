@@ -1,0 +1,50 @@
+<UserControl x:Class="VnManager.PlaynitePlugin.Settings.InstallationSettingsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,12">
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,6" Text="Pastas" />
+            <Border Style="{StaticResource SectionLine}" />
+            <Grid Margin="0,0,0,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Extração temporária" />
+                <TextBox Grid.Column="1" VerticalContentAlignment="Center" AutomationProperties.Name="Extração temporária"
+                         Text="{Binding Values.StagingRoot, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Margin="8,0,0,0" Padding="12,3" Content="Procurar..." Click="BrowseStagingClick" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldHint}" Text="Onde os arquivos são extraídos durante a instalação." />
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Jogos portáteis" />
+                <TextBox Grid.Column="1" VerticalContentAlignment="Center" AutomationProperties.Name="Jogos portáteis"
+                         Text="{Binding Values.PortableLibraryRoot, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Margin="8,0,0,0" Padding="12,3" Content="Procurar..." Click="BrowsePortableClick" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldHint}" Text="Destino sugerido para jogos que não têm instalador." />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
