@@ -7,10 +7,10 @@ using VnManager.PlayniteInstallation.Transport;
 
 namespace VnManager.PlaynitePlugin.Installation;
 
-internal sealed class PlayniteInteractionDialog(IPlayniteAPI api) : IInteractionDialog
+internal sealed class PlayniteInteractionDialog(IPlayniteAPI api, IUiDispatcher uiDispatcher) : IInteractionDialog
 {
     public InteractionDialogResult Show(PlayniteInteractionRequest request) =>
-        api.MainView.UIDispatcher.Invoke(() => ShowCore(request));
+        uiDispatcher.Invoke(() => ShowCore(request));
 
     private InteractionDialogResult ShowCore(PlayniteInteractionRequest request)
     {

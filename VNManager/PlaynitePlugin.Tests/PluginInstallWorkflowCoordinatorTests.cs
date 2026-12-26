@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using VNInstallation.Protocol.Contracts;
+using VNInstallation.Protocol.Transport;
 using VnManager.PlayniteInstallation.Domain;
 using VnManager.PlayniteInstallation.Transport;
 using VnManager.PlaynitePlugin.Installation;
@@ -55,6 +56,31 @@ public sealed class PluginInstallWorkflowCoordinatorTests
             "O instalador não pôde ser iniciado.");
     }
 
+    [Fact]
+    public void Startup_terminal_outcomes_wait_for_the_ui_dispatcher()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new AtomicTransportFileStore(new TransportPaths(root));
+            var requestId = Guid.NewGuid();
+            store.WriteInstallationTerminalOutcome(new InstallationTerminalOutcome(
+                1, requestId, Guid.NewGuid(), Guid.NewGuid(), InstallationTerminalOutcomeKind.Aborted, "failed", DateTimeOffset.UtcNow));
+            var dispatcher = new ControlledDispatcher();
+            using var coordinator = new PluginInstallWorkflowCoordinator(null!, root, "unused", dispatcher, null!, null!, null!, null!);
+
+            coordinator.ScheduleTerminalOutcomeApplication();
+
+            Assert.NotNull(store.ReadInstallationTerminalOutcome(requestId));
+            dispatcher.RunPendingAction();
+            Assert.Null(store.ReadInstallationTerminalOutcome(requestId));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
     private static void AssertContinuationFailure(
         PreparationOutcomeKind outcomeKind,
         Task<DispatchResult> dispatchCompletion,
@@ -95,7 +121,7 @@ public sealed class PluginInstallWorkflowCoordinatorTests
         dispatcher.RunPendingAction();
         Assert.Equal([$"cancel:{request.RequestId}", "queue", $"notify:{expectedNotification}"], events);
     }
-    private sealed class ControlledDispatcher(List<string>? events = null) : IResultReadyUiDispatcher
+    private sealed class ControlledDispatcher(List<string>? events = null) : IUiDispatcher
     {
         private Action? pendingAction;
 
@@ -106,6 +132,8 @@ public sealed class PluginInstallWorkflowCoordinatorTests
             pendingAction = action;
             events?.Add("queue");
         }
+
+        public T Invoke<T>(Func<T> action) => throw new InvalidOperationException("Unexpected synchronous dispatch.");
 
         public void RunPendingAction() => (pendingAction ?? throw new InvalidOperationException("No action was queued."))();
     }

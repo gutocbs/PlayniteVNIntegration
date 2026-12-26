@@ -121,13 +121,14 @@ public sealed class OrchestratorDispatchServiceTests : IDisposable
         }
     }
 
-    private sealed class RecordingUiDispatcher : IResultReadyUiDispatcher
+    private sealed class RecordingUiDispatcher : IUiDispatcher
     {
         public Action? PendingAction { get; private set; }
         public void BeginInvoke(Action action) => PendingAction = action;
+        public T Invoke<T>(Func<T> action) => throw new InvalidOperationException("Unexpected synchronous dispatch.");
     }
 
-    private sealed class InlineRecordingDispatcher : IResultReadyUiDispatcher
+    private sealed class InlineRecordingDispatcher : IUiDispatcher
     {
         public int CallCount { get; private set; }
         public bool IsDispatching { get; private set; }
@@ -139,5 +140,7 @@ public sealed class OrchestratorDispatchServiceTests : IDisposable
             try { action(); }
             finally { IsDispatching = false; }
         }
+
+        public T Invoke<T>(Func<T> action) => throw new InvalidOperationException("Unexpected synchronous dispatch.");
     }
 }

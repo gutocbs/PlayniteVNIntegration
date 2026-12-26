@@ -23,7 +23,7 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
     private readonly PlayniteResultApplier resultApplier;
     private readonly InteractionRequestProcessor interactionProcessor;
     private readonly ILogger logger = LogManager.GetLogger(nameof(PluginInstallWorkflowCoordinator));
-    private readonly IResultReadyUiDispatcher uiDispatcher;
+    private readonly IUiDispatcher uiDispatcher;
     private readonly PendingInstallCompletionRegistry installCompletions;
     private readonly Func<PreparationOutcome, Task<DispatchResult>> dispatchPortableConfiguration;
     private readonly Func<PreparationOutcome, Task<DispatchResult>> dispatchInstallerLaunch;
@@ -46,7 +46,7 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         IPlayniteAPI api,
         string transportRoot,
         string orchestratorPath,
-        IResultReadyUiDispatcher uiDispatcher,
+        IUiDispatcher uiDispatcher,
         PendingInstallCompletionRegistry installCompletions,
         Func<PreparationOutcome, Task<DispatchResult>> dispatchPortableConfiguration,
         Func<PreparationOutcome, Task<DispatchResult>> dispatchInstallerLaunch,
@@ -62,12 +62,12 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         this.dispatchInstallerLaunch = dispatchInstallerLaunch ?? (prepared => dispatch.DispatchInstallerLaunchAsync(prepared));
         this.notifyActivationFailure = notifyActivationFailure ?? (message => api.Notifications.Add("VNOrchestrator", message, NotificationType.Error));
         preparationWaiter = new PreparationOutcomeWaiter(dispatch, store, TimeSpan.FromMilliseconds(250));
-        var wakeSignal = new NamedOrchestratorWakeSignal(OrchestratorWakeEvent.NameForCurrentUser());
+        var wakeSignal = new NamedOrchestratorWakeSignal(TransportEventNames.OrchestratorWakeNameForCurrentUser());
         resultApplier = new PlayniteResultApplier(api, store, logger, wakeSignal, () => ScheduleResultSynchronization("lock-contention", TimeSpan.FromMilliseconds(250)), this.installCompletions.TryComplete);
         this.uiDispatcher = uiDispatcher ?? new PlayniteUiDispatcher(api);
         interactionProcessor = new InteractionRequestProcessor(
             store,
-            new PlayniteInteractionDialog(api),
+            new PlayniteInteractionDialog(api, this.uiDispatcher),
             new PlayniteInteractionValidator(api, store),
             wakeSignal);
     }
@@ -110,7 +110,7 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         }
         ScheduleResultSynchronization("startup");
         ScheduleInteractionProcessing("startup");
-        ApplyTerminalOutcomes();
+        ScheduleTerminalOutcomeApplication();
     }
 
     public void ReconcilePendingResults() => resultApplier.ApplyPending();
@@ -201,7 +201,7 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         });
     }
 
-    internal static void HandleActivationFailure(Task<DispatchResult> completed, IResultReadyUiDispatcher uiDispatcher, Action requestCancellation, Action notifyUser)
+    internal static void HandleActivationFailure(Task<DispatchResult> completed, IUiDispatcher uiDispatcher, Action requestCancellation, Action notifyUser)
     {
         if (completed.IsFaulted)
         {
@@ -213,7 +213,7 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
             HandleActivationFailure(uiDispatcher, requestCancellation, notifyUser);
         }
     }
-    internal static void HandleActivationFailure(IResultReadyUiDispatcher uiDispatcher, Action requestCancellation, Action notifyUser)
+    internal static void HandleActivationFailure(IUiDispatcher uiDispatcher, Action requestCancellation, Action notifyUser)
     {
         requestCancellation();
         uiDispatcher.BeginInvoke(notifyUser);
@@ -317,6 +317,16 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
         }
     }
 
+    internal void ScheduleTerminalOutcomeApplication()
+    {
+        if (disposed) return;
+        try { uiDispatcher.BeginInvoke(ApplyTerminalOutcomes); }
+        catch (Exception exception) when (disposed)
+        {
+            logger.Warn($"VN Orchestrator terminal outcome processing was skipped during shutdown. Exception='{exception}'.");
+        }
+    }
+
     private void ScheduleResultSynchronization(string trigger, TimeSpan? delay = null)
     {
         if (disposed) return;
@@ -361,8 +371,4 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
     }
 
     private sealed class FileProbe : IFileProbe { public bool Exists(string path) => File.Exists(path); }
-    private sealed class PlayniteUiDispatcher(IPlayniteAPI api) : IResultReadyUiDispatcher
-    {
-        public void BeginInvoke(Action action) => api.MainView.UIDispatcher.BeginInvoke(action);
-    }
 }

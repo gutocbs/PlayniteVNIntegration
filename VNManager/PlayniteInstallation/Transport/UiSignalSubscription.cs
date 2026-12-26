@@ -5,7 +5,7 @@ public sealed class UiSignalSubscription : IDisposable
 {
     private readonly ResultReadyListener listener;
 
-    public UiSignalSubscription(string eventName, IResultReadyUiDispatcher dispatcher, Action onSignal)
+    public UiSignalSubscription(string eventName, IUiDispatcher dispatcher, Action onSignal)
     {
         if (dispatcher is null) throw new ArgumentNullException(nameof(dispatcher));
         if (onSignal is null) throw new ArgumentNullException(nameof(onSignal));

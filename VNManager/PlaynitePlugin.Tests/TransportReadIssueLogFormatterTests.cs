@@ -43,9 +43,10 @@ public sealed class TransportReadIssueLogFormatterTests
         }
     }
 
-    private sealed class UnusedDispatcher : IResultReadyUiDispatcher
+    private sealed class UnusedDispatcher : IUiDispatcher
     {
         public void BeginInvoke(Action action) => throw new InvalidOperationException("Unexpected dispatch.");
+        public T Invoke<T>(Func<T> action) => throw new InvalidOperationException("Unexpected dispatch.");
     }
 
     private sealed class RecordingLogger : ILogProvider, ILogger

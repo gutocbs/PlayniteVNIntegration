@@ -11,7 +11,7 @@ namespace VnManager.PlayniteInstallation.Tests;
 /// </summary>
 public sealed class ProtocolConsumerTests : IDisposable
 {
-    private const string ProtocolVersion = "1.0.0-alpha.11";
+    private const string ProtocolVersion = "1.0.0-alpha.12";
     private const string ProtocolVersionProperty = "$(VNInstallationProtocolVersion)";
 
     private readonly string root = Path.Combine(Path.GetTempPath(), "PlayniteInstallationTests", Guid.NewGuid().ToString("N"));
