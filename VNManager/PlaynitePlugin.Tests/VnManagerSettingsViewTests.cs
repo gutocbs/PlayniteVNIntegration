@@ -25,6 +25,16 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     });
 
     [Fact]
+    public void Content_keeps_a_gap_from_both_window_edges() => StaThread.Run(() =>
+    {
+        var view = CreateView();
+        var warning = ((Panel)view.Content).Children.OfType<TextBlock>().Single();
+        var contents = view.Tabs.Items.Cast<TabItem>().Select(tab => (FrameworkElement)Descendants<ScrollViewer>(tab).Single().Content);
+
+        Assert.All(contents.Append(warning), content => Assert.Equal((12d, 12d), (content.Margin.Left, content.Margin.Right)));
+    });
+
+    [Fact]
     public void Log_tab_explains_the_number() => StaThread.Run(() =>
     {
         var texts = Descendants<TextBlock>((TabItem)CreateView().Tabs.Items[4]).Select(text => text.Text).ToArray();

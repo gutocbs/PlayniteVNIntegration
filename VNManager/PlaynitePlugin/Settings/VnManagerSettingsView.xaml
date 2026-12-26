@@ -7,7 +7,7 @@
         <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource WarningBrush}" Text="{Binding LoadWarning}" TextWrapping="Wrap">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                    <Setter Property="Margin" Value="0,0,0,12" />
+                    <Setter Property="Margin" Value="12,0,12,12" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding LoadWarning}" Value="{x:Null}">
                             <Setter Property="Visibility" Value="Collapsed" />
