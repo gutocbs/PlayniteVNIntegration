@@ -40,8 +40,8 @@ The plugin also hosts the VN Orchestrator install workflow (`PlayniteInstallatio
 - `VNManager/LocaleEmulator`, `VNManager/NoRegionLoader`: one launcher each; kept as separate projects.
 - `VNManager/ProcessManagement`: configurable process monitoring and explicitly configured cleanup.
 - `VNManager/Logging`: structured text logging.
-- `VNManager/PlaynitePlugin`: the only project that references the Playnite SDK.
-- `VNManager/PlayniteInstallation`: install-workflow rules and transport (Playnite-free).
+- `VNManager/PlaynitePlugin`: the only project that references the Playnite SDK; includes the import window (`Importing`) and the settings page (`Settings`).
+- `VNManager/PlayniteInstallation`: install-workflow rules and transport, archive import rules (`Importing`) and configuration files (`Configuration`), all Playnite-free.
 - Tests: `VNManager/Tests` (+ `VNManager/TestAssets` fixtures), `VNManager/PlaynitePlugin.Tests`, `VNManager/PlayniteInstallation.Tests`.
 
 ## Conventions
@@ -50,6 +50,7 @@ The plugin also hosts the VN Orchestrator install workflow (`PlayniteInstallatio
 - Add a launcher as a class library implementing `ILauncher`, build it on `Launcher.Supervision`, and register it explicitly in `HostComposition`. No dynamic discovery without a validated requirement.
 - Launcher names are case-insensitive logical identifiers, never paths.
 - Keep operational values (tool paths, profiles, timeouts, process lists) in JSON configuration, not in code.
+- The settings page edits those JSON files; they are the only source. A new value needs a `ConfigurationField`, a validation rule and a control in the tab of its subject.
 - Process cleanup may terminate only explicitly configured processes or services. Cancellation must not terminate the game.
 - Use structured `LaunchResult`/`LaunchError` values with stable error codes.
 - Preserve backwards compatibility unless explicitly told otherwise.

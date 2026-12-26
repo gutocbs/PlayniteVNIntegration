@@ -66,7 +66,17 @@ dynamic assembly loading or dependency-injection containers.
 - selects the first File action with a path and expands Playnite variables;
 - returns an `AutomaticPlayController` that runs `LauncherSupervisor.exe` with
   `TrackingMode.Process`, so Playnite tracks playtime for the supervisor's lifetime;
-- hosts the VN Orchestrator install workflow (see `PlayniteInstallation`).
+- hosts the VN Orchestrator install workflow (see `PlayniteInstallation`);
+- imports archives as uninstalled games and updates their paths (`Importing`);
+- edits the JSON configuration in a settings page (`Settings`).
+
+### PlayniteInstallation
+
+Playnite-free rules used by the plugin:
+
+- install workflow and transport shared with the VN Install Orchestrator;
+- `Importing` — finds archives, groups multipart sets and decides what to add or update;
+- `Configuration` — reads, validates and writes the configuration files.
 
 ### LauncherSupervisor
 
@@ -168,8 +178,12 @@ Concrete launchers reference `Abstractions`, `Logging`, `ProcessManagement` and
 
 ## Configuration philosophy
 
-Configuration lives in `VNManager/LauncherSupervisor/Configuration/` and is copied
-beside the executable. Executable locations, profile identifiers, timeouts, polling
+The initial configuration lives in `VNManager/LauncherSupervisor/Configuration/` and
+is copied beside the executable. Users change the installed copy in the plugin's
+settings page, which also edits `disk-image.json` and
+`%LocalAppData%\VNOrchestrator\Settings\settings.json`, both read by the VN Install
+Orchestrator. The page writes only changed values and keeps the fields it does not
+show (see ADR-007). Executable locations, profile identifiers, timeouts, polling
 intervals and process names are stored outside the code and loaded into typed
 options. String literals remain appropriate for protocol values, error codes and
 messages.

@@ -10,7 +10,8 @@ It is intended for games that need a launcher such as **Locale Emulator** or **N
 - Provides the built-in `Locale Emulator` and `NoRegionLoader` launch strategies.
 - Keeps the Playnite action alive while the game session is supervised, preserving playtime tracking.
 - Prefers configured engine processes during a short detection window, so a bootstrapper exiting early does not end the session.
-- Uses JSON configuration for tool paths, profiles, process detection, timeouts, and cleanup.
+- Imports `.zip`, `.rar` and `.7z` archives as uninstalled games from a Playnite window.
+- Offers a Playnite settings page over the JSON configuration for tool paths, profiles, process detection, timeouts, and cleanup.
 - Supports graceful cancellation without terminating the game; only explicitly configured cleanup processes or services can be stopped.
 - Writes structured logs and returns structured launch results.
 
@@ -46,7 +47,9 @@ cd "Playnite Integration"
 dotnet build .\VNManager\Launcher.sln
 ```
 
-Update the configuration copied beside `LauncherSupervisor.exe` before launching a game:
+After installing the plugin, open **Extensions > VN Manager > Configurações...** in Playnite and set the tools before launching a game. The page has one tab per subject: installation folders, disk images, launchers, processes and logs.
+
+The page edits these JSON files, installed beside `LauncherSupervisor.exe`; the repository copies hold the initial values:
 
 - `VNManager/LauncherSupervisor/Configuration/locale-emulator.json` — Locale Emulator executable and profile.
 - `VNManager/LauncherSupervisor/Configuration/no-region-loader.json` — absolute path to `NoRegion Loader.exe`.
@@ -93,6 +96,15 @@ the game so it can be installed again.
 This portable-only rule does not change directory ownership for ISO or
 external-installer flows. Automated gates validate consumer compatibility; the
 Playnite dialog and real-library checkpoint remain a separate manual test.
+
+### Import archives
+
+**Extensions > VN Manager** has two commands. Both ask for the folder, the extensions and whether to include subfolders:
+
+- **Importar arquivos...** creates an uninstalled game for each archive whose name is not in the library.
+- **Atualizar caminhos...** updates the archive path of uninstalled games that have the same name.
+
+A multipart archive counts as one game.
 
 ### Configure a Playnite game
 
@@ -187,12 +199,12 @@ VNManager/
   NoRegionLoader/              NoRegionLoader launcher
   ProcessManagement/           Monitoring and explicit cleanup
   Logging/                     Structured text logging
-  PlaynitePlugin/              Playnite 6 generic plugin (launch and install workflow)
-  PlayniteInstallation/        Install-workflow rules and transport (VN Orchestrator)
+  PlaynitePlugin/              Playnite 6 generic plugin (launch, install, import and settings)
+  PlayniteInstallation/        Install workflow, archive import and configuration rules
   Tests/                       xUnit tests and process integration coverage
   TestAssets/                  VnTest* process fixtures
-  PlaynitePlugin.Tests/        Plugin play-action tests
-  PlayniteInstallation.Tests/  Install-workflow tests
+  PlaynitePlugin.Tests/        Plugin and screen tests
+  PlayniteInstallation.Tests/  Install, import and configuration tests
 docs/                          Architecture, contracts, design decisions, and launcher scope
 ```
 

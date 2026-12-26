@@ -86,3 +86,23 @@ Reason:
 
 Both launchers were about 90% identical. A shared project removes the
 duplication without merging launchers that wrap different programs.
+
+## ADR-007 - Archive import and configuration screens
+
+Status: Accepted
+
+The plugin imports archives and edits configuration through Playnite windows. The
+import rules of the PowerShell `Playnite VN Importer` extension moved to
+`PlayniteInstallation`, and the plugin adds the menu, the import window and a
+settings page with one tab per subject.
+
+The settings page edits the existing JSON files, which stay the only source of
+configuration. It writes only the values that changed and keeps the fields it does
+not show. Only the options of the import window use Playnite's plugin settings.
+
+Reason:
+
+The supervisor and the VN Install Orchestrator are separate processes that already
+read these files and cannot call Playnite. Copying the values from Playnite settings
+to JSON would create two sources that can diverge. A separate importer extension
+would keep two plugins and repeat the rules that decide which games can be installed.
