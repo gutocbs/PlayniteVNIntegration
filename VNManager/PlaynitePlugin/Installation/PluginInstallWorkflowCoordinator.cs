@@ -261,13 +261,20 @@ internal sealed class PluginInstallWorkflowCoordinator : IDisposable
 
     private void ApplyTerminalOutcomes()
     {
-        foreach (var outcome in store.ReadInstallationTerminalOutcomes())
+        try
         {
-            if (store.ConsumeInstallationTerminalOutcome(outcome.RequestId, outcome.WorkflowId, outcome.PlayniteGameId) is null) continue;
-            if (installCompletions.TryCancel(outcome.RequestId, outcome.PlayniteGameId))
+            foreach (var outcome in store.ReadInstallationTerminalOutcomes())
             {
-                ShowFailure("A instalação não foi concluída.", outcome.FailureReason);
+                if (store.ConsumeInstallationTerminalOutcome(outcome.RequestId, outcome.WorkflowId, outcome.PlayniteGameId) is null) continue;
+                if (installCompletions.TryCancel(outcome.RequestId, outcome.PlayniteGameId))
+                {
+                    ShowFailure("A instalação não foi concluída.", outcome.FailureReason);
+                }
             }
+        }
+        catch (Exception exception)
+        {
+            logger.Error($"VN Orchestrator terminal outcome processing failed. Exception='{exception}'.");
         }
     }
 

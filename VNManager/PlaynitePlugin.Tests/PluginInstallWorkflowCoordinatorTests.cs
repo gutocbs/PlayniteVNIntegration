@@ -81,6 +81,35 @@ public sealed class PluginInstallWorkflowCoordinatorTests
         }
     }
 
+    [Fact]
+    public void A_locked_terminal_outcome_does_not_escape_into_the_ui_dispatcher()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var paths = new TransportPaths(root);
+            var store = new AtomicTransportFileStore(paths);
+            var requestId = Guid.NewGuid();
+            store.WriteInstallationTerminalOutcome(new InstallationTerminalOutcome(
+                1, requestId, Guid.NewGuid(), Guid.NewGuid(), InstallationTerminalOutcomeKind.Aborted, "failed", DateTimeOffset.UtcNow));
+            var dispatcher = new ControlledDispatcher();
+            using var coordinator = new PluginInstallWorkflowCoordinator(null!, root, "unused", dispatcher, null!, null!, null!, null!);
+            coordinator.ScheduleTerminalOutcomeApplication();
+
+            // Readable, but it cannot be deleted while this handle is open.
+            using (new FileStream(paths.InstallationTerminalOutcomePath(requestId), FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                Assert.Null(Record.Exception(dispatcher.RunPendingAction));
+            }
+
+            Assert.NotNull(store.ReadInstallationTerminalOutcome(requestId));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
     private static void AssertContinuationFailure(
         PreparationOutcomeKind outcomeKind,
         Task<DispatchResult> dispatchCompletion,
