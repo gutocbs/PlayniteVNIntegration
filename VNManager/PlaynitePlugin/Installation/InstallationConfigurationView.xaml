@@ -23,7 +23,7 @@
         <TextBox x:Name="GameDirectoryTextBox" Grid.Row="1" Grid.Column="1" Margin="0,0,8,12"
                  CaretBrush="{DynamicResource TextBrush}" Foreground="{DynamicResource TextBrush}"
                  Text="{Binding GameDirectory, UpdateSourceTrigger=PropertyChanged}" />
-        <Button Grid.Row="1" Grid.Column="2" Margin="0,0,0,12" Padding="12,3" Content="Procurar..." Click="BrowseGameDirectoryClick" />
+        <Button x:Name="BrowseGameDirectoryButton" Grid.Row="1" Grid.Column="2" Margin="0,0,0,12" Padding="12,3" Content="Procurar..." Click="BrowseGameDirectoryClick" />
 
         <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,4,12,12" VerticalAlignment="Center" Text="Executável" />
         <TextBox x:Name="ExecutablePathTextBox" Grid.Row="2" Grid.Column="1" Margin="0,0,8,12"

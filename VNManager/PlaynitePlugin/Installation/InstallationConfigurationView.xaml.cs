@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace VnManager.PlaynitePlugin.Installation;
 
@@ -32,6 +33,18 @@ public partial class InstallationConfigurationView : UserControl, INotifyPropert
     public string ExecutablePath { get => executablePath; set => SetField(ref executablePath, value); }
     public string ExtraFilesDirectory { get => extraFilesDirectory; set => SetField(ref extraFilesDirectory, value); }
     public string ValidationError { get => validationError; set => SetField(ref validationError, value); }
+
+    // A locked folder reads as information: no input frame, and the path takes the space of the missing button.
+    internal void SetGameDirectoryEditable(bool editable)
+    {
+        if (editable) return;
+        GameDirectoryTextBox.IsReadOnly = true;
+        GameDirectoryTextBox.Background = Brushes.Transparent;
+        GameDirectoryTextBox.BorderBrush = Brushes.Transparent;
+        GameDirectoryTextBox.Margin = new Thickness(0, 4, 0, 12);
+        Grid.SetColumnSpan(GameDirectoryTextBox, 2);
+        BrowseGameDirectoryButton.Visibility = Visibility.Collapsed;
+    }
 
     private void BrowseGameDirectoryClick(object sender, RoutedEventArgs e) => BrowseGameDirectoryRequested?.Invoke(this, EventArgs.Empty);
     private void BrowseExecutableClick(object sender, RoutedEventArgs e) => BrowseExecutableRequested?.Invoke(this, EventArgs.Empty);

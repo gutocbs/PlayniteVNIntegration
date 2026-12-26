@@ -24,6 +24,7 @@ internal sealed class InstallationConfigurationDialog(IPlayniteAPI api)
             ExecutablePath = form.ExecutablePath ?? string.Empty,
             ExtraFilesDirectory = string.Empty
         };
+        view.SetGameDirectoryEditable(IsGameDirectoryEditable(request.Configuration.FlowKind));
         var owner = api.Dialogs.GetCurrentAppWindow();
         var window = api.Dialogs.CreateWindow(new WindowCreationOptions
         {
@@ -79,6 +80,9 @@ internal sealed class InstallationConfigurationDialog(IPlayniteAPI api)
         window.ShowDialog();
         return result ?? Cancelled();
     }
+
+    // The user already authorized the portable destination; the Installer rejects any other folder.
+    internal static bool IsGameDirectoryEditable(InstallationFlowKind flowKind) => flowKind != InstallationFlowKind.Portable;
 
     private static string GetExecutableInitialDirectory(string executablePath, string gameDirectory)
     {
