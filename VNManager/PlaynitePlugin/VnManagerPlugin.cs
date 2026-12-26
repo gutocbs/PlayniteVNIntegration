@@ -7,6 +7,7 @@ using Playnite.SDK;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using Playnite.SDK.Events;
+using VnManager.PlaynitePlugin.Importing;
 using VnManager.PlaynitePlugin.Installation;
 using VnManager.PlaynitePlugin.Launching;
 
@@ -61,6 +62,25 @@ public sealed class VnManagerPlugin : GenericPlugin
             yield return new OrchestratorInstallController(args.Game, _installCoordinator);
         }
     }
+
+    public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args)
+    {
+        yield return CreateMainMenuItem("Importar arquivos...", () => RunArchiveImport(ArchiveImportMode.Import));
+        yield return CreateMainMenuItem("Atualizar caminhos...", () => RunArchiveImport(ArchiveImportMode.UpdatePaths));
+    }
+
+    private static MainMenuItem CreateMainMenuItem(string description, Action action) => new()
+    {
+        Description = description,
+        MenuSection = "@VN Manager",
+        Action = _ => action()
+    };
+
+    private void RunArchiveImport(ArchiveImportMode mode) => new ArchiveImportCommand(
+        PlayniteApi,
+        _logger,
+        () => (LoadPluginSettings<VnManagerUserSettings>() ?? new VnManagerUserSettings()).ToImportOptions(),
+        options => SavePluginSettings(VnManagerUserSettings.From(options))).Run(mode);
 
     public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
     {
