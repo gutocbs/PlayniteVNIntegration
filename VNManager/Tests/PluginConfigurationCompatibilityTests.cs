@@ -61,6 +61,23 @@ public sealed class PluginConfigurationCompatibilityTests : IDisposable
         Assert.Equal(TimeSpan.FromMilliseconds(250), TimeSpan.Parse((string)disk["ReadinessPollInterval"]!));
     }
 
+    [Fact]
+    public void Saving_an_incomplete_file_writes_the_values_shown_on_the_screen()
+    {
+        File.WriteAllText(PathOf("process-management.json"), """{"monitorProcesses":["a.exe"],"globalTimeout":null}""");
+        File.WriteAllText(PathOf("disk-image.json"), """{"VirtualCloneDriveExecutable":"C:\\VCDMount.exe"}""");
+        var store = new PluginConfigurationStore(PathOf("settings.json"), _directory);
+        var original = store.Load();
+        var edited = original.Values.Clone();
+        edited.MonitorProcesses = "b.exe";
+        edited.AutoPlayWindowSeconds = "4";
+
+        store.Save(original, edited, _ => false);
+
+        Assert.Equal(120, ProcessManagementOptionsLoader.Load(PathOf("process-management.json")).GlobalTimeout);
+        Assert.Equal("00:00:30", (string?)Json("disk-image.json")["MountReadinessTimeout"]);
+    }
+
     private string PathOf(string fileName) => Path.Combine(_directory, fileName);
 
     private JsonObject Json(string fileName) => JsonNode.Parse(File.ReadAllText(PathOf(fileName)))!.AsObject();

@@ -16,6 +16,7 @@ public partial class ProcessSettingsTab : UserControl
         FinishEditing();
         Settings.Values.ExecutableRules.Add(rule);
         RulesGrid.SelectedItem = rule;
+        RulesGrid.UpdateLayout(); // The cell only exists after the layout.
         RulesGrid.CurrentCell = new DataGridCellInfo(rule, RulesGrid.Columns[0]);
         RulesGrid.Focus();
         RulesGrid.BeginEdit();

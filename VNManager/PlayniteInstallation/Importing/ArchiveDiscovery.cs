@@ -56,7 +56,7 @@ public static class ArchiveDiscovery
             foreach (var entry in pending.Pop().EnumerateFileSystemInfos())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if ((entry.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                if ((entry.Attributes & FileAttributes.Hidden) != 0) continue;
 
                 if (entry is FileInfo file)
                 {

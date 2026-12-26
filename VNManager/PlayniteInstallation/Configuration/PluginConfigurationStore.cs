@@ -112,6 +112,11 @@ public sealed class PluginConfigurationStore(string settingsPath, string configu
             json = [];
             changedFields = FieldsOf(file);
         }
+        else if (file != ConfigurationFiles.Settings)
+        {
+            // The screen shows a default for an absent value, but these files' readers need the value itself.
+            changedFields = changedFields.Union(FieldsOf(file).Where(field => json.Find(field.Property) is null)).ToArray();
+        }
 
         foreach (var field in changedFields)
         {

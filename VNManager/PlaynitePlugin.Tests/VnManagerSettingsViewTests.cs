@@ -125,6 +125,31 @@ public sealed class VnManagerSettingsViewTests : IDisposable
         Assert.Equal("first.exe", Assert.Single(rules).Name);
     });
 
+    [Fact]
+    public void Added_rule_is_ready_for_typing_and_keeps_the_typed_text() => StaThread.Run(() =>
+    {
+        var view = CreateView();
+        view.Tabs.SelectedIndex = 3;
+        var window = new Window { Content = view, Width = 740, Height = 900, Left = -5000, ShowInTaskbar = false, ShowActivated = false };
+        window.Show();
+        try
+        {
+            ProcessBindings();
+            var tab = (TabItem)view.Tabs.Items[3];
+            Click(Descendants<Button>(tab).Single(button => (string)button.Content == "Adicionar"));
+
+            var grid = Descendants<DataGrid>(tab).Single();
+            var editor = Assert.IsType<TextBox>(grid.Columns[0].GetCellContent(grid.SelectedItem));
+            editor.Text = "typed.exe";
+
+            Assert.Equal("typed.exe", Assert.Single(_fixture.Settings.Values.ExecutableRules).Name);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
     private VnManagerSettingsView CreateView()
     {
         var view = new VnManagerSettingsView { DataContext = _fixture.Settings };

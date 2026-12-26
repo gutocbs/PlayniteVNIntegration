@@ -4,6 +4,19 @@ namespace VnManager.PlayniteInstallation.Tests;
 
 public sealed class ArchiveDiscoveryTests : IDisposable
 {
+    [Fact]
+    public void Folders_marked_as_system_are_searched()
+    {
+        // Windows sets this attribute on folders with a custom icon.
+        using var directory = new TemporaryDirectory();
+        directory.Write(@"Custom icon\Game.zip");
+        File.SetAttributes(directory.PathOf("Custom icon"), FileAttributes.Directory | FileAttributes.System);
+
+        var result = ArchiveDiscovery.Find(new ArchiveImportOptions(directory.Root, true, true, true, true), CancellationToken.None);
+
+        Assert.Equal("Game", Assert.Single(result.Candidates).GameName);
+    }
+
     private readonly TemporaryDirectory _directory = new();
 
     public void Dispose() => _directory.Dispose();
