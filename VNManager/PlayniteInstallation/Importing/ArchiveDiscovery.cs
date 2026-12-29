@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace VnManager.PlayniteInstallation.Importing;
 
-public sealed record ArchiveCandidate(string GameName, string InstallPath);
+public sealed record ArchiveCandidate(string GameName, string InstallPath, string Fingerprint = "");
 
 /// <summary>Archives found in a folder; <c>FileCount</c> includes every part of a multipart archive.</summary>
 public sealed record ArchiveDiscoveryResult(int FileCount, IReadOnlyList<ArchiveCandidate> Candidates);
