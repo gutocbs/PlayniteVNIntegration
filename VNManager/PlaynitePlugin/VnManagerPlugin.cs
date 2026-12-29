@@ -22,6 +22,7 @@ public sealed class VnManagerPlugin : GenericPlugin
 {
     private readonly ILogger _logger = LogManager.GetLogger(nameof(VnManagerPlugin));
     private readonly PluginInstallWorkflowCoordinator _installCoordinator;
+    private AutomaticArchiveImport _automaticImport;
     public override Guid Id => Guid.Parse("0e1b3f2c-56f4-4eaf-bb7b-7f2c02aa5c5a");
 
     public VnManagerPlugin(IPlayniteAPI api) : base(api)
@@ -122,6 +123,11 @@ public sealed class VnManagerPlugin : GenericPlugin
 
     private VnManagerUserSettings LoadUserSettings() => LoadPluginSettings<VnManagerUserSettings>() ?? new VnManagerUserSettings();
 
+    private void NotifyImport(string message, bool isProblem) => PlayniteApi.Notifications.Add(
+        isProblem ? "VNManagerImportProblem" : "VNManagerImport",
+        message,
+        isProblem ? NotificationType.Error : NotificationType.Info);
+
     private ImportedArchiveStore CreateImportedArchiveStore() =>
         new(Path.Combine(GetPluginUserDataPath(), "imported-archives.json"));
 
@@ -139,10 +145,18 @@ public sealed class VnManagerPlugin : GenericPlugin
     public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
     {
         _installCoordinator.StartResultSynchronization();
+        _automaticImport = new AutomaticArchiveImport(
+            new PlayniteUiDispatcher(PlayniteApi),
+            new PlayniteArchiveGameLibrary(PlayniteApi),
+            CreateImportedArchiveStore(),
+            NotifyImport,
+            _logger);
+        _ = _automaticImport.Start(LoadUserSettings());
     }
 
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
     {
+        _automaticImport?.Dispose();
         _installCoordinator.Dispose();
     }
 
