@@ -67,6 +67,7 @@ dynamic assembly loading or dependency-injection containers.
 - returns an `AutomaticPlayController` that runs `LauncherSupervisor.exe` with
   `TrackingMode.Process`, so Playnite tracks playtime for the supervisor's lifetime;
 - hosts the VN Orchestrator install workflow (see `PlayniteInstallation`);
+- after an install result is acknowledged, opens the requested folders (only the game folder or folders beneath it) and reports each patch failure as a notification (`InstalledResultFollowUp`);
 - imports archives as uninstalled games, from a window or when Playnite opens, and updates their paths (`Importing`);
 - edits the JSON configuration in a settings page (`Settings`).
 
@@ -75,6 +76,7 @@ dynamic assembly loading or dependency-injection containers.
 Playnite-free rules used by the plugin:
 
 - install workflow and transport shared with the VN Install Orchestrator;
+- `PatchOption` and `PatchMessages` — the bundled patches offered in the final dialog and the text of patch failures;
 - `Importing` — finds and identifies archives, groups multipart sets, keeps the list of imported archives and decides what to add or update;
 - `Configuration` — reads, validates and writes the configuration files.
 
