@@ -80,6 +80,29 @@ public sealed class VirtualDriveSettingsTests
     }
 
     [Fact]
+    public void Missing_program_keeps_the_saved_letters()
+    {
+        _system.Letters = [];
+        _system.CanChangeCount = false;
+
+        var drives = Load('K');
+
+        Assert.Equal((false, false), (drives.CanChangeCount, drives.CanChangeLetters));
+        Assert.Equal("Não foi possível ler os discos virtuais. Confira a instalação do VirtualCloneDrive e abra esta página de novo.", drives.Warning);
+        Assert.Null(drives.LettersToAdopt);
+    }
+
+    [Fact]
+    public void Existing_drive_without_a_letter_offers_no_letter()
+    {
+        _system.Letters = ['K', null];
+
+        var drives = Load();
+
+        Assert.Equal("Automática", Assert.Single(drives.Rows[1].Options).Name);
+    }
+
+    [Fact]
     public void Drives_changed_outside_playnite_are_reported()
     {
         var drives = Load('K');

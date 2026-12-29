@@ -245,6 +245,20 @@ public sealed class VnManagerSettingsTests : IDisposable
         Assert.Equal(["Algumas letras não mudaram:\nDisco 2 continua em L:."], _fixture.Prompts.DriveMessages);
     }
 
+    [Fact]
+    public void Drive_without_a_letter_is_reported_with_a_solution()
+    {
+        ConfigureDisk();
+        _fixture.Drives.Letters = ['K', null];
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Rows[0].Letter = 'X';
+
+        Save();
+
+        Assert.Equal(['X'], SavedLetters());
+        Assert.Equal(["Algumas letras não mudaram:\nDisco 2 está sem letra e não será usado. Atribua uma letra no Gerenciamento de Disco do Windows."], _fixture.Prompts.DriveMessages);
+    }
+
     private void ConfigureDisk(string? letters = null)
     {
         _fixture.Write("VCDPrefs.exe", "");

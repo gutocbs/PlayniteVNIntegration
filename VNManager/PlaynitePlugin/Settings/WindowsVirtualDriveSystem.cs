@@ -17,9 +17,10 @@ internal sealed class WindowsVirtualDriveSystem : IVirtualDriveSystem
     private const string DeviceMarker = "VEN_ELBY&PROD_CLONEDRIVE";
     private const int ElevationDeclined = 1223;
     private static readonly TimeSpan LetterTimeout = TimeSpan.FromMinutes(1);
-    private static readonly Lazy<bool> IsLibraryReady = new(InitializeLibrary);
+    private static bool _isLibraryReady;
 
-    public bool CanChangeCount => IsLibraryReady.Value;
+    // Only success is remembered: VirtualCloneDrive may be installed while Playnite is open.
+    public bool CanChangeCount => _isLibraryReady || (_isLibraryReady = InitializeLibrary());
 
     public IReadOnlyList<VirtualDrive> GetDrives()
     {

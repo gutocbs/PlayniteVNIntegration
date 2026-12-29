@@ -171,7 +171,7 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         else if (result.UnchangedDrives.Count > 0)
         {
             var lines = result.UnchangedDrives.Select(drive => drive.Letter is null
-                ? $"Disco {drive.Index + 1} está sem letra e não será usado."
+                ? $"Disco {drive.Index + 1} está sem letra e não será usado. Atribua uma letra no Gerenciamento de Disco do Windows."
                 : $"Disco {drive.Index + 1} continua em {drive.Letter}:.");
             _prompts.ShowDriveWarning("Algumas letras não mudaram:\n" + string.Join("\n", lines));
         }

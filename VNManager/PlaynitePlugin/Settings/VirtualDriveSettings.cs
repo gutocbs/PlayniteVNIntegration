@@ -71,8 +71,10 @@ public sealed class VirtualDriveSettings : INotifyPropertyChanged
         {
             _current = _system.GetDrives();
             usedLetters = _system.GetUsedLetters();
-            CanChangeLetters = true;
             CanChangeCount = _system.CanChangeCount;
+            // Without drives and library, VirtualCloneDrive is missing; the saved letters must wait for it.
+            CanChangeLetters = CanChangeCount || _current.Count > 0;
+            if (!CanChangeLetters) warnings.Add(ReadWarning);
         }
         catch (Exception exception)
         {
@@ -122,8 +124,9 @@ public sealed class VirtualDriveSettings : INotifyPropertyChanged
 
     private VirtualDriveRow CreateRow(int index)
     {
-        var letter = index < _current.Count ? _current[index].Letter : null;
-        var options = letter is null ? [new DriveLetterOption("Automática", null), .. _letters] : _letters;
+        var isNew = index >= _current.Count;
+        var letter = isNew ? null : _current[index].Letter;
+        IReadOnlyList<DriveLetterOption> options = letter is not null ? _letters : [new DriveLetterOption("Automática", null), .. isNew ? _letters : []];
         return new VirtualDriveRow($"Disco {index + 1}", options, letter);
     }
 
