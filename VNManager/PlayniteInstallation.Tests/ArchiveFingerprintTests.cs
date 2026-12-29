@@ -36,12 +36,12 @@ public sealed class ArchiveFingerprintTests : IDisposable
     }
 
     [Fact]
-    public void Archive_open_for_writing_can_be_read()
+    public void Archive_open_for_writing_is_rejected()
     {
-        var expected = Compute("Game.zip", Content(10));
+        Compute("Game.zip", Content(10));
         using var writer = new FileStream(_directory.PathOf("Game.zip"), FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
 
-        Assert.Equal(expected, ArchiveFingerprint.Compute(_directory.PathOf("Game.zip")));
+        Assert.Throws<IOException>(() => ArchiveFingerprint.Compute(_directory.PathOf("Game.zip")));
     }
 
     private string Compute(string relativePath, byte[] content)

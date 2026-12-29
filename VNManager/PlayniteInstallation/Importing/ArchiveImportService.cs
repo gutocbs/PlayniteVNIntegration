@@ -24,7 +24,7 @@ public interface IArchiveGameLibrary
 public sealed class ArchiveImportService(
     IArchiveGameLibrary library,
     Action<ArchiveCandidate, Exception> reportFailure,
-    Func<string, bool> fileExists)
+    Func<string, bool> mayExist)
 {
     /// <param name="discovery">Archives with their fingerprints.</param>
     /// <param name="importedArchives">Game of each known fingerprint; receives the archives handled here.</param>
@@ -71,9 +71,12 @@ public sealed class ArchiveImportService(
         return new ImportSummary(discovery.FileCount, imported, moved, skipped, failed);
     }
 
+    /// <summary>An archive in a disconnected drive may still exist.</summary>
+    public static bool MayExist(string path) => File.Exists(path) || !Directory.Exists(Path.GetPathRoot(path));
+
     // Copies and games from other stores keep their directory.
     private bool HasLostArchive(LibraryGame game) =>
-        !game.IsInstalled && ForwardableArchivePath.IsSupported(game.InstallDirectory) && !fileExists(game.InstallDirectory!);
+        !game.IsInstalled && ForwardableArchivePath.IsSupported(game.InstallDirectory) && !mayExist(game.InstallDirectory!);
 
     public UpdateSummary UpdatePaths(ArchiveDiscoveryResult discovery)
     {

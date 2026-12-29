@@ -90,6 +90,19 @@ public sealed class ArchiveImportServiceTests
     }
 
     [Fact]
+    public void Archive_in_a_disconnected_drive_may_exist()
+    {
+        using var directory = new TemporaryDirectory();
+        var usedDrives = DriveInfo.GetDrives().Select(drive => drive.Name[0]).ToArray();
+        var freeDrive = Enumerable.Range('D', 23).Select(letter => (char)letter).First(letter => !usedDrives.Contains(letter));
+
+        Assert.True(ArchiveImportService.MayExist($@"{freeDrive}:\VN\Game.zip"));
+        Assert.True(ArchiveImportService.MayExist(directory.Write("Game.zip")));
+        Assert.False(ArchiveImportService.MayExist(directory.PathOf("Missing.zip")));
+        Assert.False(ArchiveImportService.MayExist(directory.PathOf(@"Missing\Game.zip")));
+    }
+
+    [Fact]
     public void Installed_game_keeps_its_folder()
     {
         _imported["Game"] = _library.Add("Game", isInstalled: true, @"D:\Games\Game.zip");

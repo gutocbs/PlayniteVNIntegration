@@ -9,8 +9,8 @@ public static class ArchiveFingerprint
 
     public static string Compute(string path)
     {
-        // Downloads in progress are open for writing.
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        // A file open for writing is rejected, because a download in progress would get a temporary fingerprint.
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var length = stream.Length;
         hash.AppendData(GetLittleEndianBytes(length));

@@ -57,7 +57,7 @@ O nome não identifica itens da lista. Ele só ajuda a ligar um arquivo desconhe
 | Fora da lista, há jogo com o mesmo caminho ou nome | Liga ao jogo e guarda | Liga ao jogo e guarda |
 | Fora da lista, sem jogo correspondente | Cria e guarda | Cria e guarda |
 
-O caminho só é atualizado se o jogo não está instalado, aponta para um arquivo compactado e esse arquivo não existe mais. Assim, cópias e jogos de outras lojas não são alterados. "Atualizar caminhos" continua como hoje.
+O caminho só é atualizado se o jogo não está instalado, aponta para um arquivo compactado e esse arquivo não existe mais. Se o disco do arquivo está desconectado, o caminho é mantido. Assim, cópias e jogos de outras lojas não são alterados. "Atualizar caminhos" continua como hoje.
 
 ### Limites conhecidos
 

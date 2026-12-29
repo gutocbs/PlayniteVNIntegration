@@ -47,7 +47,7 @@ internal sealed class ArchiveImportCommand(
         var service = new ArchiveImportService(
             new PlayniteArchiveGameLibrary(api),
             (candidate, exception) => LogFailure(mode, "candidate", Path.GetFileName(candidate.InstallPath), exception, options.Folder),
-            File.Exists);
+            ArchiveImportService.MayExist);
         string summary;
         try
         {

@@ -79,7 +79,7 @@ internal sealed class AutomaticArchiveImport(
         var service = new ArchiveImportService(
             library,
             (candidate, exception) => LogFailure("candidate", Path.GetFileName(candidate.InstallPath), exception),
-            File.Exists);
+            ArchiveImportService.MayExist);
         var result = new ArchiveImportRun(service, importedArchives).Apply(search.Discovery, isManual: false);
         var summary = result.Summary;
         logger.Info($"Automatic import finished. Found={summary.Found}, Imported={summary.Imported}, Moved={summary.Moved}, Skipped={summary.Skipped}, Failed={summary.Failed + search.UnreadableArchives.Count}, FailedFolders={search.FailedFolders.Count}, DurationMs={stopwatch.ElapsedMilliseconds}.");
