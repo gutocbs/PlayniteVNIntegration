@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -15,6 +16,11 @@ namespace VnManager.PlaynitePlugin.Installation;
 
 internal sealed class PlayniteResultApplier(IPlayniteAPI api, AtomicTransportFileStore store, ILogger logger, IOrchestratorWakeSignal orchestratorWakeSignal, Action scheduleRetry, Func<Guid, Guid, string, bool> completeInstall)
 {
+    private readonly InstalledResultFollowUp followUp = new(
+        (id, text) => api.Notifications.Add(id, text, NotificationType.Error),
+        OpenDirectory,
+        logger);
+
     public void ApplyPending()
     {
         foreach (var result in store.ReadResults())
@@ -98,6 +104,8 @@ internal sealed class PlayniteResultApplier(IPlayniteAPI api, AtomicTransportFil
                 try { orchestratorWakeSignal.Signal(); }
                 catch (Exception exception) { logger.Warn($"VN Orchestrator acknowledgement wake signal failed. RequestId='{result.RequestId}', Exception='{exception}'."); }
                 logger.Info($"VN Orchestrator result applied. RequestId='{result.RequestId}', GameId='{result.PlayniteGameId}'.");
+                try { followUp.Run(game.Name, result); }
+                catch (Exception exception) { logger.Warn($"VN Orchestrator result follow-up failed. RequestId='{result.RequestId}', ExceptionType='{exception.GetType().Name}'."); }
             }
             catch (Exception exception)
             {
@@ -107,6 +115,11 @@ internal sealed class PlayniteResultApplier(IPlayniteAPI api, AtomicTransportFil
                 catch { }
             }
         }
+    }
+
+    private static void OpenDirectory(string directory)
+    {
+        using var process = Process.Start("explorer.exe", $"\"{directory}\"");
     }
 
     private static CurrentGameSnapshot Snapshot(Game game, InstalledGameResult result) => new(
