@@ -13,6 +13,8 @@ It is intended for games that need a launcher such as **Locale Emulator** or **N
 - Imports `.zip`, `.rar` and `.7z` archives as uninstalled games, from a Playnite window or automatically when Playnite opens.
 - Offers a Playnite settings page over the JSON configuration for tool paths, profiles, process detection, timeouts, and cleanup.
 - Supports graceful cancellation without terminating the game; only explicitly configured cleanup processes or services can be stopped.
+- Chooses how many VirtualCloneDrive drives exist and which letters they use for games that come as disk images.
+- Lists compressed patches bundled with a game in the final install dialog, to apply them or keep them in the game's `Patches` folder.
 - Writes structured logs and returns structured launch results.
 
 ## Architecture
@@ -42,12 +44,12 @@ Playnite APIs are isolated to the plugin. The supervisor and launcher projects d
 Clone the repository and build the solution:
 
 ```powershell
-git clone <repository-url>
-cd "Playnite Integration"
+git clone <repository-url> "Playnite VN Manager"
+cd "Playnite VN Manager"
 dotnet build .\VNManager\Launcher.sln
 ```
 
-After installing the plugin, open **Extensions > VN Manager > Configurações...** in Playnite and set the tools before launching a game. The page has one tab per subject: installation folders, disk images, launchers, processes and logs.
+After installing the plugin, open **Extensions > VN Manager > Configurações...** in Playnite and set the tools before launching a game. The page has one tab per subject: automatic import, installation folders, disk images, launchers, processes and logs.
 
 The page edits these JSON files, installed beside `LauncherSupervisor.exe`; the repository copies hold the initial values:
 
