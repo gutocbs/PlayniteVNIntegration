@@ -141,3 +141,7 @@ O log registra a quantidade anterior e a nova, as letras, a duração, a recusa 
 - Criar discos automaticamente quando um jogo precisar de mais.
 - Remover os discos depois da instalação.
 - Restaurar as preferências de letra que o Windows guarda.
+
+## Validação no Playnite
+
+Em 2026-12-29, o Guto validou no Playnite dele a mudança da quantidade e das letras, a instalação e a execução de jogos com ISO nas letras configuradas e a opção Automática mantida depois de salvar. A recusa do pedido de administrador e a volta das letras depois de uma falha só foram verificadas nos testes automáticos.
