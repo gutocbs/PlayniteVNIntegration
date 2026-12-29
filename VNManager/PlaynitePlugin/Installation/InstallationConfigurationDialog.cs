@@ -22,7 +22,8 @@ internal sealed class InstallationConfigurationDialog(IPlayniteAPI api)
             Purpose = request.Purpose,
             GameDirectory = form.GameDirectory ?? string.Empty,
             ExecutablePath = form.ExecutablePath ?? string.Empty,
-            ExtraFilesDirectory = string.Empty
+            ExtraFilesDirectory = string.Empty,
+            Patches = PatchOption.Create(request.Configuration)
         };
         view.SetGameDirectoryEditable(IsGameDirectoryEditable(request.Configuration.FlowKind));
         var owner = api.Dialogs.GetCurrentAppWindow();
@@ -68,6 +69,7 @@ internal sealed class InstallationConfigurationDialog(IPlayniteAPI api)
                 return;
             }
 
+            selection = PatchOption.Apply(selection, view.Patches, view.OpenGameDirectory, view.OpenPatchesDirectory);
             result = new InteractionDialogResult(InteractionOutcome.Confirmed, null, selection);
             window.DialogResult = true;
         };

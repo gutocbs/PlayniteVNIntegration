@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using VnManager.PlayniteInstallation.Domain;
 
 namespace VnManager.PlaynitePlugin.Installation;
 
@@ -14,6 +16,7 @@ public partial class InstallationConfigurationView : UserControl, INotifyPropert
     private string executablePath;
     private string extraFilesDirectory;
     private string validationError;
+    private IReadOnlyList<PatchOption> patches = Array.Empty<PatchOption>();
 
     public InstallationConfigurationView()
     {
@@ -33,6 +36,21 @@ public partial class InstallationConfigurationView : UserControl, INotifyPropert
     public string ExecutablePath { get => executablePath; set => SetField(ref executablePath, value); }
     public string ExtraFilesDirectory { get => extraFilesDirectory; set => SetField(ref extraFilesDirectory, value); }
     public string ValidationError { get => validationError; set => SetField(ref validationError, value); }
+
+    public bool OpenGameDirectory { get; set; }
+    public bool OpenPatchesDirectory { get; set; }
+    public Visibility PatchesVisibility => patches.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+    public IReadOnlyList<PatchOption> Patches
+    {
+        get => patches;
+        set
+        {
+            patches = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Patches)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PatchesVisibility)));
+        }
+    }
 
     // A locked folder reads as information: no input frame, and the path takes the space of the missing button.
     internal void SetGameDirectoryEditable(bool editable)
