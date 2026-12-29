@@ -45,7 +45,10 @@ public sealed class ArchiveImportViewTests
     {
         var options = new ArchiveImportOptions(@"K:\Arquivos", false, true, false, false);
 
-        Assert.Equal(options, VnManagerUserSettings.From(options).ToImportOptions());
+        var settings = new VnManagerUserSettings();
+        settings.SetImportOptions(options);
+
+        Assert.Equal(options, settings.ToImportOptions());
     }
 
     [Fact]

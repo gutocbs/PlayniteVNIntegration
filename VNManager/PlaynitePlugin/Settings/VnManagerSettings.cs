@@ -8,6 +8,7 @@ using System.Threading;
 using Playnite.SDK;
 using VnManager.PlayniteInstallation.Configuration;
 using VnManager.PlayniteInstallation.VirtualDrives;
+using VnManager.PlaynitePlugin.Importing;
 
 namespace VnManager.PlaynitePlugin.Settings;
 
@@ -20,6 +21,8 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     private readonly Func<bool> _isInstallerRunning;
     private readonly ISettingsPrompts _prompts;
     private readonly IVirtualDriveSystem _driveSystem;
+    private readonly Func<VnManagerUserSettings> _loadUserSettings;
+    private readonly Action<VnManagerUserSettings> _saveUserSettings;
     private readonly ILogger _logger;
     private ConfigurationSnapshot _original = new(new PluginConfigurationValues(), [], []);
 
@@ -28,12 +31,16 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         Func<bool> isInstallerRunning,
         ISettingsPrompts prompts,
         IVirtualDriveSystem driveSystem,
+        Func<VnManagerUserSettings> loadUserSettings,
+        Action<VnManagerUserSettings> saveUserSettings,
         ILogger logger)
     {
         _store = store;
         _isInstallerRunning = isInstallerRunning;
         _prompts = prompts;
         _driveSystem = driveSystem;
+        _loadUserSettings = loadUserSettings;
+        _saveUserSettings = saveUserSettings;
         _logger = logger;
         Drives = new VirtualDriveSettings(driveSystem, logger);
     }
@@ -49,6 +56,8 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
 
     public VirtualDriveSettings Drives { get; }
 
+    public AutomaticImportSettings AutomaticImport { get; } = new();
+
     /// <summary>True when the VirtualCloneDrive settings program can solve the warning about the drives.</summary>
     public bool OffersDriveProgram => Drives.SuggestsProgram && DriveProgram is not null;
 
@@ -62,14 +71,20 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
             ? null
             : $"Não foi possível ler {string.Join(", ", _original.InvalidFiles)}. Os campos mostram os valores padrão.";
         Notify(nameof(LoadWarning));
+        AutomaticImport.Load(_loadUserSettings());
         StartEditing();
     }
 
-    public void CancelEdit() => StartEditing();
+    public void CancelEdit()
+    {
+        AutomaticImport.Reset();
+        StartEditing();
+    }
 
     public bool VerifySettings(out List<string> errors)
     {
         errors = PluginConfigurationValidator.Validate(_original, Values, File.Exists, _isInstallerRunning).ToList();
+        errors.AddRange(AutomaticImport.Validate(Directory.Exists));
         if (Drives.HasChanged)
         {
             if (string.IsNullOrWhiteSpace(Values.VirtualCloneDriveExecutable) && !errors.Contains(MissingDriveExecutable)) errors.Add(MissingDriveExecutable);
@@ -181,15 +196,33 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
 
     private void SaveFiles()
     {
-        var result = _store.Save(_original, Values, _prompts.ConfirmReplacingInvalidFile);
-        if (result.Failures.Count == 0) return;
+        var failures = _store.Save(_original, Values, _prompts.ConfirmReplacingInvalidFile).Failures.ToDictionary(failure => failure.Key, failure => failure.Value);
+        try
+        {
+            SaveUserSettings();
+        }
+        catch (Exception exception)
+        {
+            failures.Add("config.json", exception);
+        }
 
-        foreach (var failure in result.Failures)
+        if (failures.Count == 0) return;
+
+        foreach (var failure in failures)
         {
             _logger.Error($"Saving configuration failed. File='{failure.Key}', Exception='{failure.Value.GetType().FullName}'.");
         }
 
-        _prompts.ShowSaveFailure(result.Failures.Keys.ToArray());
+        _prompts.ShowSaveFailure(failures.Keys.ToArray());
+    }
+
+    // Read again, because the import window writes its own options to the same place.
+    private void SaveUserSettings()
+    {
+        if (!AutomaticImport.HasChanged) return;
+        var settings = _loadUserSettings();
+        AutomaticImport.ApplyTo(settings);
+        _saveUserSettings(settings);
     }
 
     internal string BrowseFolder(string current) => SelectedOrCurrent(_prompts.SelectFolder(current), current);

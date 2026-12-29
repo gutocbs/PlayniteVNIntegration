@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Playnite.SDK;
 using VnManager.PlayniteInstallation.Configuration;
+using VnManager.PlaynitePlugin.Importing;
 using VnManager.PlaynitePlugin.Settings;
 
 namespace VnManager.PlaynitePlugin.Tests;
@@ -23,6 +24,8 @@ internal sealed class SettingsFixture : IDisposable
             () => InstallerRunning,
             Prompts,
             Drives,
+            () => UserSettings,
+            settings => SaveUserSettings(settings),
             LogManager.GetLogger());
     }
 
@@ -33,6 +36,10 @@ internal sealed class SettingsFixture : IDisposable
     public FakeVirtualDriveSystem Drives { get; } = new();
 
     public bool InstallerRunning { get; set; }
+
+    public VnManagerUserSettings UserSettings { get; } = new();
+
+    public Action<VnManagerUserSettings> SaveUserSettings { get; set; } = _ => { };
 
     public string PathOf(string fileName) => Path.Combine(_directory, fileName);
 

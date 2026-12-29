@@ -87,6 +87,8 @@ public sealed class VnManagerPlugin : GenericPlugin
         IsInstallerRunning,
         new PlayniteSettingsPrompts(PlayniteApi),
         new WindowsVirtualDriveSystem(),
+        LoadUserSettings,
+        SavePluginSettings,
         _logger);
 
     public override UserControl GetSettingsView(bool firstRunView) => new VnManagerSettingsView();
@@ -109,8 +111,15 @@ public sealed class VnManagerPlugin : GenericPlugin
         PlayniteApi,
         _logger,
         CreateImportedArchiveStore(),
-        () => (LoadPluginSettings<VnManagerUserSettings>() ?? new VnManagerUserSettings()).ToImportOptions(),
-        options => SavePluginSettings(VnManagerUserSettings.From(options))).Run(mode);
+        () => LoadUserSettings().ToImportOptions(),
+        options =>
+        {
+            var settings = LoadUserSettings();
+            settings.SetImportOptions(options);
+            SavePluginSettings(settings);
+        }).Run(mode);
+
+    private VnManagerUserSettings LoadUserSettings() => LoadPluginSettings<VnManagerUserSettings>() ?? new VnManagerUserSettings();
 
     private ImportedArchiveStore CreateImportedArchiveStore() =>
         new(Path.Combine(GetPluginUserDataPath(), "imported-archives.json"));
