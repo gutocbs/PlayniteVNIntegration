@@ -251,6 +251,49 @@ public sealed class PluginConfigurationStoreTests : IDisposable
         Assert.Empty(Directory.GetFiles(_directory.Root, "*.tmp", SearchOption.AllDirectories));
     }
 
+    [Theory]
+    [InlineData("KV", """["K","V"]""")]
+    [InlineData("VK", """["V","K"]""")]
+    [InlineData("", "[]")]
+    public void Drive_letters_round_trip_in_order(string letters, string json)
+    {
+        Assert.Null(_store.Load().Values.VirtualDriveLetters);
+
+        Assert.Equal([DiskImage], Save(values => values.VirtualDriveLetters = letters.ToCharArray()).Saved);
+
+        Assert.Equal(json, Json(DiskImage)["VirtualDriveLetters"]!.ToJsonString());
+        Assert.Equal(letters.ToCharArray(), _store.Load().Values.VirtualDriveLetters!);
+        Assert.Empty(Save(values => values.VirtualDriveLetters = letters.ToCharArray()).Saved);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Changing_another_disk_field_does_not_create_drive_letters(bool fileExists)
+    {
+        if (!fileExists) File.Delete(PathOf(DiskImage));
+
+        Save(values =>
+        {
+            values.VirtualCloneDriveExecutable = @"C:\Other.exe";
+            values.MountTimeoutSeconds = "50";
+        });
+
+        Assert.False(Json(DiskImage).ContainsKey("VirtualDriveLetters"));
+    }
+
+    [Theory]
+    [InlineData("""["KV"]""")]
+    [InlineData("""["1"]""")]
+    [InlineData("[null]")]
+    [InlineData("\"K\"")]
+    public void Invalid_drive_letters_make_the_file_invalid(string letters)
+    {
+        Write(DiskImage, $$"""{"VirtualCloneDriveExecutable":"C:\\VCDMount.exe","VirtualDriveLetters":{{letters}}}""");
+
+        Assert.Equal([DiskImage], _store.Load().InvalidFiles);
+    }
+
     private ConfigurationSaveResult Save(Action<PluginConfigurationValues> edit, bool confirm = false)
     {
         var original = _store.Load();

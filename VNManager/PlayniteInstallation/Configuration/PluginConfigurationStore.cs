@@ -110,12 +110,12 @@ public sealed class PluginConfigurationStore(string settingsPath, string configu
         if (json is null)
         {
             json = [];
-            changedFields = FieldsOf(file);
+            changedFields = changedFields.Union(RequiredFieldsOf(file)).ToArray();
         }
         else if (file != ConfigurationFiles.Settings)
         {
             // The screen shows a default for an absent value, but these files' readers need the value itself.
-            changedFields = changedFields.Union(FieldsOf(file).Where(field => json.Find(field.Property) is null)).ToArray();
+            changedFields = changedFields.Union(RequiredFieldsOf(file).Where(field => json.Find(field.Property) is null)).ToArray();
         }
 
         foreach (var field in changedFields)
@@ -191,6 +191,8 @@ public sealed class PluginConfigurationStore(string settingsPath, string configu
     private string PathOf(string file) => file == ConfigurationFiles.Settings ? settingsPath : Path.Combine(configurationDirectory, file);
 
     private static IEnumerable<ConfigurationField> FieldsOf(string file) => ConfigurationField.All.Where(field => field.File == file);
+
+    private static IEnumerable<ConfigurationField> RequiredFieldsOf(string file) => FieldsOf(file).Where(field => !field.IsOptional);
 
     private static bool MatchCase(string file) => file == ConfigurationFiles.Settings;
 

@@ -25,6 +25,7 @@ public sealed class PluginConfigurationCompatibilityTests : IDisposable
         edited.InstallerLogDays = "20";
         edited.VirtualCloneDriveExecutable = @"C:\VCDMount.exe";
         edited.MountTimeoutSeconds = "45";
+        edited.VirtualDriveLetters = ['K', 'V'];
         edited.LocaleEmulatorExecutable = @"D:\LEProc.exe";
         edited.LocaleEmulatorProfileId = "profile";
         edited.NoRegionLoaderExecutable = @"D:\NoRegion.exe";
@@ -56,6 +57,7 @@ public sealed class PluginConfigurationCompatibilityTests : IDisposable
         Assert.Equal((@"K:\Staging", @"K:\Games", 20), ((string?)settings["StagingRoot"], (string?)settings["PortableLibraryRoot"], (int)settings["MaxLogFiles"]!));
         var disk = Json("disk-image.json");
         Assert.Equal(@"C:\VCDMount.exe", (string?)disk["VirtualCloneDriveExecutable"]);
+        Assert.Equal("""["K","V"]""", disk["VirtualDriveLetters"]!.ToJsonString());
         Assert.Equal(TimeSpan.FromSeconds(45), TimeSpan.Parse((string)disk["MountReadinessTimeout"]!));
         Assert.Equal(TimeSpan.FromSeconds(3), TimeSpan.Parse((string)disk["AutoPlayObservationWindow"]!));
         Assert.Equal(TimeSpan.FromMilliseconds(250), TimeSpan.Parse((string)disk["ReadinessPollInterval"]!));

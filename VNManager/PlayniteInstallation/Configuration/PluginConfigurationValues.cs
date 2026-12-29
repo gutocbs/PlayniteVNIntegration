@@ -42,6 +42,9 @@ public sealed class PluginConfigurationValues : ObservableValues
     public string CleanupServices { get => _cleanupServices; set => SetField(ref _cleanupServices, value); }
     public string LauncherLogDays { get => _launcherLogDays; set => SetField(ref _launcherLogDays, value); }
 
+    /// <summary>Letters of the virtual drives that the installer may use, in disc order; null when never configured.</summary>
+    public IReadOnlyList<char>? VirtualDriveLetters { get; set; }
+
     public ObservableCollection<ExecutableRuleValues> ExecutableRules { get; private set; } = [];
 
     public PluginConfigurationValues Clone()

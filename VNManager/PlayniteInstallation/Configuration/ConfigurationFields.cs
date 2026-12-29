@@ -19,11 +19,15 @@ internal sealed class ConfigurationField(
     string property,
     Action<PluginConfigurationValues, JsonNode> read,
     Func<PluginConfigurationValues, JsonNode?, JsonNode> write,
-    Func<PluginConfigurationValues, PluginConfigurationValues, bool> hasSameValue)
+    Func<PluginConfigurationValues, PluginConfigurationValues, bool> hasSameValue,
+    bool isOptional = false)
 {
     public string File { get; } = file;
 
     public string Property { get; } = property;
+
+    /// <summary>An optional field is only written when the user changes it; its absence has a meaning of its own.</summary>
+    public bool IsOptional { get; } = isOptional;
 
     /// <summary>Copies the JSON value; throws when it has another type.</summary>
     public void Read(PluginConfigurationValues values, JsonNode node) => read(values, node);
@@ -41,6 +45,15 @@ internal sealed class ConfigurationField(
         Text(ConfigurationFiles.DiskImage, "VirtualCloneDriveExecutable", values => values.VirtualCloneDriveExecutable, (values, text) => values.VirtualCloneDriveExecutable = text),
         Seconds(ConfigurationFiles.DiskImage, "MountReadinessTimeout", values => values.MountTimeoutSeconds, (values, text) => values.MountTimeoutSeconds = text),
         Seconds(ConfigurationFiles.DiskImage, "AutoPlayObservationWindow", values => values.AutoPlayWindowSeconds, (values, text) => values.AutoPlayWindowSeconds = text),
+        new(
+            ConfigurationFiles.DiskImage,
+            "VirtualDriveLetters",
+            (values, node) => values.VirtualDriveLetters = node.AsArray().Select(ToDriveLetter).ToArray(),
+            (values, _) => new JsonArray((values.VirtualDriveLetters ?? []).Select(letter => (JsonNode?)JsonValue.Create(letter.ToString())).ToArray()),
+            (original, edited) => original.VirtualDriveLetters is null
+                ? edited.VirtualDriveLetters is null
+                : edited.VirtualDriveLetters is not null && original.VirtualDriveLetters.SequenceEqual(edited.VirtualDriveLetters),
+            isOptional: true),
         Text(ConfigurationFiles.LocaleEmulator, "localeEmulatorExecutable", values => values.LocaleEmulatorExecutable, (values, text) => values.LocaleEmulatorExecutable = text),
         Text(ConfigurationFiles.LocaleEmulator, "profileId", values => values.LocaleEmulatorProfileId, (values, text) => values.LocaleEmulatorProfileId = text),
         Text(ConfigurationFiles.NoRegionLoader, "noRegionLoaderExecutable", values => values.NoRegionLoaderExecutable, (values, text) => values.NoRegionLoaderExecutable = text),
@@ -52,6 +65,13 @@ internal sealed class ConfigurationField(
         new(ConfigurationFiles.ProcessManagement, "executables", ExecutableRulesJson.Read, ExecutableRulesJson.Write, ExecutableRulesJson.HasSameRules),
         Number(ConfigurationFiles.Logging, "MaxLogFiles", values => values.LauncherLogDays, (values, text) => values.LauncherLogDays = text)
     ];
+
+    private static char ToDriveLetter(JsonNode? node)
+    {
+        var text = node?.GetValue<string>();
+        var letter = text?.Length == 1 ? char.ToUpperInvariant(text[0]) : default;
+        return letter is >= 'A' and <= 'Z' ? letter : throw new FormatException("A virtual drive needs one letter.");
+    }
 
     internal static JsonNode ToNumber(string text) => JsonValue.Create(int.Parse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture))!;
 
