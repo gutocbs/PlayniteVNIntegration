@@ -23,6 +23,8 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     private readonly IVirtualDriveSystem _driveSystem;
     private readonly Func<VnManagerUserSettings> _loadUserSettings;
     private readonly Action<VnManagerUserSettings> _saveUserSettings;
+    private readonly LogFolder _launcherLogs;
+    private readonly LogFolder _installerLogs;
     private readonly ILogger _logger;
     private ConfigurationSnapshot _original = new(new PluginConfigurationValues(), [], []);
 
@@ -33,6 +35,8 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         IVirtualDriveSystem driveSystem,
         Func<VnManagerUserSettings> loadUserSettings,
         Action<VnManagerUserSettings> saveUserSettings,
+        LogFolder launcherLogs,
+        LogFolder installerLogs,
         ILogger logger)
     {
         _store = store;
@@ -41,6 +45,8 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         _driveSystem = driveSystem;
         _loadUserSettings = loadUserSettings;
         _saveUserSettings = saveUserSettings;
+        _launcherLogs = launcherLogs;
+        _installerLogs = installerLogs;
         _logger = logger;
         Drives = new VirtualDriveSettings(driveSystem, logger);
     }
@@ -104,6 +110,22 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     internal void OpenDriveProgram()
     {
         if (DriveProgram is { } program) _prompts.OpenProgram(program);
+    }
+
+    internal void OpenLauncherLogs() => OpenLogs(_launcherLogs);
+
+    internal void OpenInstallerLogs() => OpenLogs(_installerLogs);
+
+    private void OpenLogs(LogFolder logs)
+    {
+        if (Directory.Exists(logs.Directory))
+        {
+            _prompts.OpenFolder(logs.Directory, logs.FindLatest());
+        }
+        else
+        {
+            _prompts.ShowMissingLogs();
+        }
     }
 
     // The settings program is installed beside the configured VCDMount.exe.

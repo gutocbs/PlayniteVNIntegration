@@ -21,7 +21,7 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     {
         var tabs = CreateView().Tabs.Items.Cast<TabItem>().ToArray();
 
-        Assert.Equal(["Instalação", "Imagens de disco", "Launchers", "Processos", "Logs"], tabs.Select(tab => (string)tab.Header));
+        Assert.Equal(["Importação", "Instalação", "Imagens de disco", "Launchers", "Processos", "Logs"], tabs.Select(tab => (string)tab.Header));
         Assert.All(tabs, tab => Assert.Single(Descendants<ScrollViewer>(tab)));
     });
 
@@ -38,7 +38,7 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     [Fact]
     public void Log_tab_explains_the_number() => StaThread.Run(() =>
     {
-        var texts = Descendants<TextBlock>((TabItem)CreateView().Tabs.Items[4]).Select(text => text.Text).ToArray();
+        var texts = Descendants<TextBlock>((TabItem)CreateView().Tabs.Items[5]).Select(text => text.Text).ToArray();
 
         Assert.Contains("Cada dia de uso gera um arquivo de log. Com 14, ficam os logs dos 14 dias de uso mais recentes; dias sem uso não contam.", texts);
         Assert.Contains("Aceita de 1 a 365.", texts);
@@ -83,7 +83,7 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     {
         var view = CreateView();
         var values = _fixture.Settings.Values;
-        var combo = Descendants<ComboBox>((TabItem)view.Tabs.Items[2]).Single();
+        var combo = Descendants<ComboBox>((TabItem)view.Tabs.Items[3]).Single();
         var executable = values.LocaleEmulatorExecutable;
         Assert.Equal("id-2", combo.SelectedValue);
 
@@ -110,7 +110,7 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     [Fact]
     public void Browsing_replaces_only_a_confirmed_path() => StaThread.Run(() =>
     {
-        var button = Descendants<Button>((TabItem)CreateView().Tabs.Items[0]).First();
+        var button = Descendants<Button>((TabItem)CreateView().Tabs.Items[1]).First();
 
         Click(button);
         Assert.Equal(@"K:\Staging", _fixture.Settings.Values.StagingRoot);
@@ -123,7 +123,7 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     [Fact]
     public void Rules_can_be_added_and_removed() => StaThread.Run(() =>
     {
-        var tab = (TabItem)CreateView().Tabs.Items[3];
+        var tab = (TabItem)CreateView().Tabs.Items[4];
         var buttons = Descendants<Button>(tab).ToDictionary(button => (string)button.Content);
         var rules = _fixture.Settings.Values.ExecutableRules;
 
@@ -140,13 +140,13 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     public void Added_rule_is_ready_for_typing_and_keeps_the_typed_text() => StaThread.Run(() =>
     {
         var view = CreateView();
-        view.Tabs.SelectedIndex = 3;
+        view.Tabs.SelectedIndex = 4;
         var window = new Window { Content = view, Width = 740, Height = 900, Left = -5000, ShowInTaskbar = false, ShowActivated = false };
         window.Show();
         try
         {
             ProcessBindings();
-            var tab = (TabItem)view.Tabs.Items[3];
+            var tab = (TabItem)view.Tabs.Items[4];
             Click(Descendants<Button>(tab).Single(button => (string)button.Content == "Adicionar"));
 
             var grid = Descendants<DataGrid>(tab).Single();
@@ -159,6 +159,77 @@ public sealed class VnManagerSettingsViewTests : IDisposable
         {
             window.Close();
         }
+    });
+
+    [Fact]
+    public void Import_tab_edits_the_automatic_options() => StaThread.Run(() =>
+    {
+        var import = _fixture.Settings.AutomaticImport;
+        var fields = new Dictionary<string, Func<bool>>
+        {
+            ["Importar jogos automaticamente"] = () => import.IsEnabled,
+            ["Incluir subpastas"] = () => import.IncludeSubfolders,
+            [".zip"] = () => import.IncludeZip,
+            [".rar"] = () => import.IncludeRar,
+            [".7z"] = () => import.IncludeSevenZip
+        };
+        var boxes = Descendants<CheckBox>((TabItem)CreateView().Tabs.Items[0]).ToDictionary(box => (string)box.Content);
+
+        Assert.Equal(fields.Keys.OrderBy(name => name), boxes.Keys.OrderBy(name => name));
+        foreach (var field in fields)
+        {
+            var others = fields.Where(other => other.Key != field.Key).Select(other => other.Value()).ToArray();
+            var changed = !field.Value();
+            Assert.Equal(!changed, boxes[field.Key].IsChecked);
+
+            boxes[field.Key].IsChecked = changed;
+
+            Assert.Equal(changed, field.Value());
+            Assert.Equal(others, fields.Where(other => other.Key != field.Key).Select(other => other.Value()));
+        }
+
+        _fixture.Settings.CancelEdit();
+        Assert.False(boxes["Importar jogos automaticamente"].IsChecked);
+        Assert.True(boxes[".zip"].IsChecked);
+    });
+
+    [Fact]
+    public void Import_folders_can_be_added_and_removed() => StaThread.Run(() =>
+    {
+        var tab = (TabItem)CreateView().Tabs.Items[0];
+        var buttons = Descendants<Button>(tab).ToDictionary(button => (string)button.Content);
+        var list = Descendants<ListBox>(tab).Single();
+        Assert.Equal("Pastas", AutomationProperties.GetName(list));
+
+        Click(buttons["Adicionar..."]);
+        Click(buttons["Remover"]);
+        Assert.Empty(list.Items);
+
+        foreach (var folder in new[] { @"K:\A", @"K:\B" })
+        {
+            _fixture.Prompts.Selection = folder;
+            Click(buttons["Adicionar..."]);
+        }
+
+        list.SelectedItem = @"K:\A";
+        Click(buttons["Remover"]);
+
+        Assert.Equal([@"K:\B"], _fixture.Settings.AutomaticImport.Folders);
+    });
+
+    [Fact]
+    public void Each_log_row_opens_its_own_folder() => StaThread.Run(() =>
+    {
+        _fixture.Write("vnmanager-2026-12-29.log", "");
+        var buttons = Descendants<Button>((TabItem)CreateView().Tabs.Items[5]).ToDictionary(AutomationProperties.GetName);
+        Assert.All(buttons.Values, button => Assert.Equal("Abrir pasta", button.Content));
+
+        Click(buttons["Abrir pasta de logs da execução dos jogos"]);
+        Assert.Equal([(_fixture.PathOf(""), _fixture.PathOf("vnmanager-2026-12-29.log"))], _fixture.Prompts.OpenedFolders);
+
+        Click(buttons["Abrir pasta de logs da instalação"]);
+        Assert.Single(_fixture.Prompts.OpenedFolders);
+        Assert.Equal(1, _fixture.Prompts.MissingLogMessages);
     });
 
     [Fact]
@@ -201,7 +272,7 @@ public sealed class VnManagerSettingsViewTests : IDisposable
     private void ShowDiskTab(Action<DependencyObject> check)
     {
         var view = CreateView();
-        view.Tabs.SelectedIndex = 1;
+        view.Tabs.SelectedIndex = 2;
         var window = new Window { Content = view, Width = 740, Height = 900, Left = -5000, ShowInTaskbar = false, ShowActivated = false };
         window.Show();
         try

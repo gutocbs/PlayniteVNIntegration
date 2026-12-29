@@ -26,6 +26,8 @@ internal sealed class SettingsFixture : IDisposable
             Drives,
             () => UserSettings,
             settings => SaveUserSettings(settings),
+            new LogFolder(PathOf(""), "vnmanager"),
+            new LogFolder(PathOf("MissingLogs"), "orchestrator"),
             LogManager.GetLogger());
     }
 
@@ -84,6 +86,13 @@ internal sealed class SettingsFixture : IDisposable
         public void ShowDriveWarning(string message) => DriveMessages.Add(message);
 
         public void OpenProgram(string path) => OpenedPrograms.Add(path);
+
+        public List<(string Directory, string? SelectedFile)> OpenedFolders { get; } = [];
+        public int MissingLogMessages { get; private set; }
+
+        public void OpenFolder(string directory, string? selectedFile) => OpenedFolders.Add((directory, selectedFile));
+
+        public void ShowMissingLogs() => MissingLogMessages++;
 
         public void ShowSaveFailure(IReadOnlyCollection<string> fileNames) => FailedFiles.AddRange(fileNames);
     }

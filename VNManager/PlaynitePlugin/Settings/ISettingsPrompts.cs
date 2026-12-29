@@ -16,4 +16,8 @@ internal interface ISettingsPrompts
     bool ConfirmOpeningDriveProgram(string message);
     void ShowDriveWarning(string message);
     void OpenProgram(string path);
+
+    /// <summary>Shows the folder in the Explorer; <paramref name="selectedFile"/> may be null.</summary>
+    void OpenFolder(string directory, string selectedFile);
+    void ShowMissingLogs();
 }

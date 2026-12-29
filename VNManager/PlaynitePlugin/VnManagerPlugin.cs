@@ -28,7 +28,7 @@ public sealed class VnManagerPlugin : GenericPlugin
     {
         InstallPrivateAssemblyResolver();
         Properties = new GenericPluginProperties { HasSettings = true };
-        var transportRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VNOrchestrator", "Transport");
+        var transportRoot = GetOrchestratorPath("Transport");
         var orchestratorPath = Path.Combine(GetPluginUserDataPath(), "VNInstallOrchestrator.exe");
         _installCoordinator = new PluginInstallWorkflowCoordinator(api, transportRoot, orchestratorPath);
     }
@@ -78,20 +78,21 @@ public sealed class VnManagerPlugin : GenericPlugin
 
     public override ISettings GetSettings(bool firstRunSettings) => new VnManagerSettings(
         new PluginConfigurationStore(
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "VNOrchestrator",
-                "Settings",
-                ConfigurationFiles.Settings),
+            GetOrchestratorPath("Settings", ConfigurationFiles.Settings),
             Path.Combine(GetPluginUserDataPath(), "Configuration")),
         IsInstallerRunning,
         new PlayniteSettingsPrompts(PlayniteApi),
         new WindowsVirtualDriveSystem(),
         LoadUserSettings,
         SavePluginSettings,
+        new LogFolder(GetPluginUserDataPath(), "vnmanager"),
+        new LogFolder(GetOrchestratorPath("Logs"), "orchestrator"),
         _logger);
 
     public override UserControl GetSettingsView(bool firstRunView) => new VnManagerSettingsView();
+
+    private static string GetOrchestratorPath(params string[] names) => Path.Combine(
+        [Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VNOrchestrator", .. names]);
 
     private static bool IsInstallerRunning()
     {

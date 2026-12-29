@@ -54,6 +54,13 @@ internal sealed class PlayniteSettingsPrompts(IPlayniteAPI api) : ISettingsPromp
         }
     }
 
+    public void OpenFolder(string directory, string selectedFile)
+    {
+        using var process = Process.Start("explorer.exe", selectedFile is null ? $"\"{directory}\"" : $"/select,\"{selectedFile}\"");
+    }
+
+    public void ShowMissingLogs() => api.Dialogs.ShowMessage("Ainda não há logs nessa pasta.", Caption);
+
     private static string GetDirectory(string path)
     {
         try

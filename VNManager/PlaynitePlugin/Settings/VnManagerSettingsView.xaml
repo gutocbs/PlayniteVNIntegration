@@ -17,6 +17,7 @@
             </TextBlock.Style>
         </TextBlock>
         <TabControl x:Name="Tabs">
+            <TabItem Header="Importação"><settings:ImportSettingsTab /></TabItem>
             <TabItem Header="Instalação"><settings:InstallationSettingsTab /></TabItem>
             <TabItem Header="Imagens de disco"><settings:DiskImageSettingsTab /></TabItem>
             <TabItem Header="Launchers"><settings:LauncherSettingsTab /></TabItem>

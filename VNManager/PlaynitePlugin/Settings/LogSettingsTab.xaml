@@ -17,19 +17,25 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="340" />
                     <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource FieldLabel}" Text="Execução dos jogos" />
                 <TextBox Grid.Column="1" AutomationProperties.Name="Dias de log da execução dos jogos"
                          Text="{Binding Values.LauncherLogDays, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Margin="12,0,0,0" Padding="12,3" Content="Abrir pasta"
+                        AutomationProperties.Name="Abrir pasta de logs da execução dos jogos" Click="OpenLauncherLogsClick" />
             </Grid>
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="340" />
                     <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource FieldLabel}" Text="Instalação" />
                 <TextBox Grid.Column="1" AutomationProperties.Name="Dias de log da instalação"
                          Text="{Binding Values.InstallerLogDays, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Margin="12,0,0,0" Padding="12,3" Content="Abrir pasta"
+                        AutomationProperties.Name="Abrir pasta de logs da instalação" Click="OpenInstallerLogsClick" />
             </Grid>
             <TextBlock Style="{StaticResource FieldHint}" Text="Cada dia de uso gera um arquivo de log. Com 14, ficam os logs dos 14 dias de uso mais recentes; dias sem uso não contam." />
             <TextBlock Style="{StaticResource FieldHint}" Text="Aceita de 1 a 365." />

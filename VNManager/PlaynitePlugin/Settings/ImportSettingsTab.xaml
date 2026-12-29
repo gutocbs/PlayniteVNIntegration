@@ -1,0 +1,37 @@
+<UserControl x:Class="VnManager.PlaynitePlugin.Settings.ImportSettingsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="12,0,12,12">
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,6" Text="Ao abrir o Playnite" />
+            <Border Style="{StaticResource SectionLine}" />
+            <CheckBox HorizontalAlignment="Left" Content="Importar jogos automaticamente" IsChecked="{Binding AutomaticImport.IsEnabled}" />
+            <TextBlock Style="{StaticResource FieldHint}" Text="Procura arquivos novos nas pastas abaixo e cria um jogo não instalado para cada um. Um jogo apagado do Playnite não volta sozinho; para trazê-lo de volta, use Importar arquivos no menu." />
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Pastas" />
+            <Border Style="{StaticResource SectionLine}" />
+            <ListBox x:Name="FoldersList" Height="96" AutomationProperties.Name="Pastas" ItemsSource="{Binding AutomaticImport.Folders}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+            <StackPanel Margin="0,10,0,12" Orientation="Horizontal">
+                <Button Margin="0,0,8,0" Padding="12,3" Content="Adicionar..." Click="AddFolderClick" />
+                <Button Padding="12,3" Content="Remover" Click="RemoveFolderClick" />
+            </StackPanel>
+            <CheckBox HorizontalAlignment="Left" Content="Incluir subpastas" IsChecked="{Binding AutomaticImport.IncludeSubfolders}" />
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Tipos de arquivo" />
+            <Border Style="{StaticResource SectionLine}" />
+            <StackPanel Orientation="Horizontal">
+                <CheckBox Margin="0,0,22,0" Content=".zip" IsChecked="{Binding AutomaticImport.IncludeZip}" />
+                <CheckBox Margin="0,0,22,0" Content=".rar" IsChecked="{Binding AutomaticImport.IncludeRar}" />
+                <CheckBox Content=".7z" IsChecked="{Binding AutomaticImport.IncludeSevenZip}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource FieldHint}" Text="Arquivos divididos em partes seguem a extensão principal." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
