@@ -130,3 +130,25 @@ Drives belong to the whole computer, so they only change when the user asks for 
 a screen that can explain the result and ask for permission. The orchestrator runs in
 the background and has no windows. VirtualCloneDrive has no documented command to
 change the number of drives.
+
+## ADR-009 - Imported archives are identified by fingerprint
+
+Status: Accepted
+
+The plugin can import archives every time Playnite opens. `OnApplicationStarted` starts
+the search in the background and the library changes on the window thread. The manual
+and the automatic import share `imported-archives.json`, which links the fingerprint of
+each archive to the id of its Playnite game. The fingerprint is the SHA-256 of the size,
+the first 64 KB and the last 64 KB. The path and the name only link an unknown archive to
+a game that already exists.
+
+An archive whose game was deleted is not imported automatically; the manual import
+restores it. The import options stay in Playnite's plugin settings.
+
+Reason:
+
+An import that repeats on every start cannot rely on names: renamed and deleted games
+would be created again. Hashing whole archives would read hundreds of gigabytes.
+`OnLibraryUpdated` is not used because Playnite skips the startup update without internet
+and also raises the event after manual updates. A library plugin would download metadata
+by itself, but it would change the type of the extension and the owner of the games.

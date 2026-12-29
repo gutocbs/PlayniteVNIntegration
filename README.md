@@ -10,7 +10,7 @@ It is intended for games that need a launcher such as **Locale Emulator** or **N
 - Provides the built-in `Locale Emulator` and `NoRegionLoader` launch strategies.
 - Keeps the Playnite action alive while the game session is supervised, preserving playtime tracking.
 - Prefers configured engine processes during a short detection window, so a bootstrapper exiting early does not end the session.
-- Imports `.zip`, `.rar` and `.7z` archives as uninstalled games from a Playnite window.
+- Imports `.zip`, `.rar` and `.7z` archives as uninstalled games, from a Playnite window or automatically when Playnite opens.
 - Offers a Playnite settings page over the JSON configuration for tool paths, profiles, process detection, timeouts, and cleanup.
 - Supports graceful cancellation without terminating the game; only explicitly configured cleanup processes or services can be stopped.
 - Writes structured logs and returns structured launch results.
@@ -101,10 +101,19 @@ Playnite dialog and real-library checkpoint remain a separate manual test.
 
 **Extensions > VN Manager** has two commands. Both ask for the folder, the extensions and whether to include subfolders:
 
-- **Importar arquivos...** creates an uninstalled game for each archive whose name is not in the library.
+- **Importar arquivos...** creates an uninstalled game for each archive that is not in the library yet. It also brings back games that were deleted.
 - **Atualizar caminhos...** updates the archive path of uninstalled games that have the same name.
 
 A multipart archive counts as one game.
+
+The **Importação** tab of the settings page turns on the automatic import, which looks for new archives in the listed folders every time Playnite opens. It has its own folders and file types, apart from the ones of the window. A notification appears only when there are new games or a problem.
+
+Imported archives are listed in `imported-archives.json`, in the plugin data folder. Each one is identified by its size, first 64 KB and last 64 KB, and linked to the id of its game:
+
+- a renamed game is not imported again;
+- two copies of the same archive count as one game;
+- an archive that moved updates the path of its uninstalled game;
+- a deleted game only returns through **Importar arquivos...**.
 
 ### Configure a Playnite game
 

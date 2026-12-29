@@ -34,6 +34,9 @@ ilegível usa `14`. A retenção roda antes do launch, só considera arquivos co
 nome diário exato no mesmo diretório e preserva o arquivo ativo. Falhas de
 retenção não impedem o launch.
 
+A aba Logs das configurações abre a pasta deste log e a do log de instalação
+(`%LocalAppData%\VNOrchestrator\Logs`), com o arquivo mais recente selecionado.
+
 ## Formato
 
 ```text
