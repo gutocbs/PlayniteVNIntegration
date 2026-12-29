@@ -147,7 +147,7 @@ public sealed class VnManagerPlugin : GenericPlugin
             CreateImportedArchiveStore(),
             NotifyImport,
             _logger);
-        _ = _automaticImport.Start(CreateUserSettingsStore().Load);
+        _ = _automaticImport.Start(CreateUserSettingsStore());
     }
 
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)

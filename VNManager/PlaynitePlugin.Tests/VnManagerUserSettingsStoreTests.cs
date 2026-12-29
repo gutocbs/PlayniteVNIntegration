@@ -7,24 +7,51 @@ namespace VnManager.PlaynitePlugin.Tests;
 public sealed class VnManagerUserSettingsStoreTests : IDisposable
 {
     private readonly string _path = Path.GetTempFileName();
+    private int _saves;
 
-    public void Dispose() => File.Delete(_path);
-
-    [Fact]
-    public void Missing_file_has_the_default_values() =>
-        Assert.False(new VnManagerUserSettingsStore(_path + ".missing", () => null!, _ => { }).Load().AutomaticImport);
-
-    [Fact]
-    public void Empty_file_is_corrupted() =>
-        Assert.Throws<InvalidDataException>(() => new VnManagerUserSettingsStore(_path, () => null!, _ => { }).Load());
-
-    [Fact]
-    public void Content_error_is_corruption_and_access_error_is_not()
+    public void Dispose()
     {
-        Assert.Throws<InvalidDataException>(() => Store(new FormatException()).Load());
-        Assert.Throws<IOException>(() => Store(new IOException()).Load());
-        Assert.Throws<UnauthorizedAccessException>(() => Store(new UnauthorizedAccessException()).Load());
+        File.Delete(_path);
+        File.Delete(_path + ".bak");
     }
 
-    private VnManagerUserSettingsStore Store(Exception failure) => new(_path, () => throw failure, _ => { });
+    [Fact]
+    public void Missing_file_has_the_default_values()
+    {
+        File.Delete(_path);
+
+        Assert.False(Store(() => null!).Load(out var wasRecreated).AutomaticImport);
+        Assert.Equal((false, 0), (wasRecreated, _saves));
+    }
+
+    [Fact]
+    public void Empty_file_is_recreated()
+    {
+        Store(() => null!).Load(out var wasRecreated);
+
+        Assert.Equal((true, 1), (wasRecreated, _saves));
+    }
+
+    [Fact]
+    public void Corrupted_file_is_recreated_after_a_copy()
+    {
+        File.WriteAllText(_path, "{ broken");
+
+        Store(() => throw new FormatException()).Load(out var wasRecreated);
+
+        Assert.Equal((true, 1), (wasRecreated, _saves));
+        Assert.Equal("{ broken", File.ReadAllText(_path + ".bak"));
+    }
+
+    [Fact]
+    public void File_in_use_is_not_recreated()
+    {
+        Assert.Throws<IOException>(() => Store(() => throw new IOException()).Load(out _));
+        Assert.Throws<UnauthorizedAccessException>(() => Store(() => throw new UnauthorizedAccessException()).Load(out _));
+
+        Assert.Equal(0, _saves);
+        Assert.False(File.Exists(_path + ".bak"));
+    }
+
+    private VnManagerUserSettingsStore Store(Func<VnManagerUserSettings> load) => new(_path, load, _ => _saves++);
 }

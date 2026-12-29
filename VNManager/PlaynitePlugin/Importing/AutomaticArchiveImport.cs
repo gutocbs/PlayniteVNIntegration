@@ -24,21 +24,18 @@ internal sealed class AutomaticArchiveImport(
     private readonly CancellationTokenSource _cancellation = new();
 
     /// <summary>The task ends after the search, when the library change is already queued. It never fails.</summary>
-    public Task Start(Func<VnManagerUserSettings> loadSettings)
+    public Task Start(VnManagerUserSettingsStore userSettings)
     {
         VnManagerUserSettings settings;
         try
         {
-            settings = loadSettings();
+            settings = userSettings.Load(out var wasRecreated);
+            if (wasRecreated) ReportRecreatedSettings();
         }
         catch (Exception exception)
         {
             LogFailure("settings", VnManagerUserSettingsStore.FileName, exception);
-            notify(
-                exception is InvalidDataException
-                    ? "VN Manager: o arquivo de configuração config.json está corrompido e a importação automática não rodou. Abra as configurações do plugin e salve para recriá-lo."
-                    : ImportFailure,
-                true);
+            notify(ImportFailure, true);
             return Task.CompletedTask;
         }
 
@@ -112,6 +109,12 @@ internal sealed class AutomaticArchiveImport(
         }
 
         if (problems.Count > 0) notify(string.Join("\n", problems), true);
+    }
+
+    private void ReportRecreatedSettings()
+    {
+        logger.Warn($"Corrupted settings were replaced by the default values. File='{VnManagerUserSettingsStore.FileName}'.");
+        notify($"VN Manager: {VnManagerUserSettingsStore.RecreatedMessage} A importação automática foi desligada; ative-a de novo nas configurações do plugin.", true);
     }
 
     // The exception message is left out because it can have the full path.

@@ -126,36 +126,21 @@ public sealed class AutomaticImportSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Corrupted_file_is_announced_and_recreated_only_after_confirmation()
-    {
-        CorruptFile();
-
-        _fixture.Settings.BeginEdit();
-        Assert.Equal(
-            "O arquivo de configuração config.json está corrompido. A aba Importação mostra os valores padrão; salve para recriá-lo.",
-            _fixture.Settings.LoadWarning);
-        Assert.False(Import.IsEnabled);
-
-        _fixture.Settings.EndEdit();
-        Assert.Equal((0, false), (_saves, File.Exists(_fixture.PathOf("config.json.bak"))));
-
-        _fixture.Prompts.ReplaceInvalidFiles = true;
-        _fixture.Settings.EndEdit();
-
-        Assert.Equal(["config.json", "config.json"], _fixture.Prompts.ConfirmedFiles);
-        Assert.Equal(1, _saves);
-        Assert.Equal("{ broken", _fixture.Read("config.json.bak"));
-    }
-
-    [Fact]
-    public void Corrupted_file_is_announced_beside_other_invalid_files()
+    public void Corrupted_file_is_recreated_and_announced()
     {
         CorruptFile();
         _fixture.Write("disk-image.json", "{ broken");
 
         _fixture.Settings.BeginEdit();
 
-        Assert.StartsWith("Não foi possível ler disk-image.json. Os campos mostram os valores padrão.\nO arquivo de configuração config.json está corrompido.", _fixture.Settings.LoadWarning);
+        Assert.Equal(
+            "Não foi possível ler disk-image.json. Os campos mostram os valores padrão.\n" +
+            "Atenção: o arquivo de configuração config.json estava corrompido e foi recriado com os valores padrão. O antigo foi guardado em config.json.bak. Revise a aba Importação.",
+            _fixture.Settings.LoadWarning);
+        Assert.False(Import.IsEnabled);
+        Assert.Equal(1, _saves);
+        Assert.Equal("{ broken", _fixture.Read("config.json.bak"));
+        Assert.Empty(_fixture.Prompts.ConfirmedFiles);
     }
 
     [Fact]

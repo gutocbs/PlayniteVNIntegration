@@ -7,26 +7,29 @@ namespace VnManager.PlaynitePlugin.Importing;
 internal sealed class VnManagerUserSettingsStore(string path, Func<VnManagerUserSettings> load, Action<VnManagerUserSettings> save)
 {
     public const string FileName = "config.json";
+    public const string RecreatedMessage = "o arquivo de configuração config.json estava corrompido e foi recriado com os valores padrão. O antigo foi guardado em config.json.bak.";
 
-    /// <exception cref="InvalidDataException">The file is corrupted.</exception>
-    public VnManagerUserSettings Load()
+    /// <summary>A corrupted file is copied to <c>.bak</c> and replaced by the default values.</summary>
+    public VnManagerUserSettings Load(out bool wasRecreated)
     {
-        VnManagerUserSettings settings;
+        wasRecreated = false;
         try
         {
-            settings = load();
+            // Playnite returns null for a missing file and also for an empty one.
+            if (load() is { } settings) return settings;
+            if (!File.Exists(path)) return new VnManagerUserSettings();
         }
         catch (Exception exception) when (exception is not (IOException or UnauthorizedAccessException))
         {
-            throw new InvalidDataException("The plugin settings are corrupted.", exception);
+            // The content is corrupted.
         }
 
-        // Playnite returns null for a missing file and also for an empty one.
-        if (settings is null && File.Exists(path)) throw new InvalidDataException("The plugin settings are empty.");
-        return settings ?? new VnManagerUserSettings();
+        File.Copy(path, path + ".bak", overwrite: true);
+        var defaults = new VnManagerUserSettings();
+        save(defaults);
+        wasRecreated = true;
+        return defaults;
     }
 
     public void Save(VnManagerUserSettings settings) => save(settings);
-
-    public void BackUp() => File.Copy(path, path + ".bak", overwrite: true);
 }

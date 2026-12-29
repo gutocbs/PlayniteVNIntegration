@@ -26,6 +26,7 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     private readonly LogFolder _installerLogs;
     private readonly ILogger _logger;
     private Exception _userSettingsFailure;
+    private bool _wereUserSettingsRecreated;
     private ConfigurationSnapshot _original = new(new PluginConfigurationValues(), [], []);
 
     internal VnManagerSettings(
@@ -80,9 +81,12 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     private VnManagerUserSettings LoadUserSettings()
     {
         _userSettingsFailure = null;
+        _wereUserSettingsRecreated = false;
         try
         {
-            return _userSettings.Load();
+            var settings = _userSettings.Load(out _wereUserSettingsRecreated);
+            if (_wereUserSettingsRecreated) _logger.Warn($"Corrupted settings were replaced by the default values. File='{VnManagerUserSettingsStore.FileName}'.");
+            return settings;
         }
         catch (Exception exception)
         {
@@ -94,13 +98,12 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
 
     private string CreateLoadWarning()
     {
-        var isCorrupted = _userSettingsFailure is InvalidDataException;
         var unreadableFiles = _original.InvalidFiles.ToList();
-        if (_userSettingsFailure is not null && !isCorrupted) unreadableFiles.Add(VnManagerUserSettingsStore.FileName);
+        if (_userSettingsFailure is not null) unreadableFiles.Add(VnManagerUserSettingsStore.FileName);
 
         var warnings = new List<string>();
         if (unreadableFiles.Count > 0) warnings.Add($"Não foi possível ler {string.Join(", ", unreadableFiles)}. Os campos mostram os valores padrão.");
-        if (isCorrupted) warnings.Add("O arquivo de configuração config.json está corrompido. A aba Importação mostra os valores padrão; salve para recriá-lo.");
+        if (_wereUserSettingsRecreated) warnings.Add($"Atenção: {VnManagerUserSettingsStore.RecreatedMessage} Revise a aba Importação.");
         return warnings.Count == 0 ? null : string.Join("\n", warnings);
     }
 
@@ -264,24 +267,12 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     // Read again, because the import window writes its own options to the same place.
     private void SaveUserSettings()
     {
-        var isCorrupted = _userSettingsFailure is InvalidDataException;
-        if (!AutomaticImport.HasChanged && !isCorrupted) return;
+        if (!AutomaticImport.HasChanged) return;
 
         // The page shows default values, which must not replace the ones that could not be read.
-        if (_userSettingsFailure is not null && !isCorrupted) throw _userSettingsFailure;
+        if (_userSettingsFailure is not null) throw _userSettingsFailure;
 
-        VnManagerUserSettings settings;
-        try
-        {
-            settings = _userSettings.Load();
-        }
-        catch (InvalidDataException)
-        {
-            if (!_prompts.ConfirmReplacingInvalidFile(VnManagerUserSettingsStore.FileName)) return;
-            _userSettings.BackUp();
-            settings = new VnManagerUserSettings();
-        }
-
+        var settings = _userSettings.Load(out _);
         AutomaticImport.ApplyTo(settings);
         _userSettings.Save(settings);
     }

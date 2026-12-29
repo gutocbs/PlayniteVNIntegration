@@ -21,16 +21,17 @@ internal sealed class ArchiveImportCommand(
         VnManagerUserSettings settings;
         try
         {
-            settings = userSettings.Load();
+            settings = userSettings.Load(out var wasRecreated);
+            if (wasRecreated)
+            {
+                logger.Warn($"Corrupted settings were replaced by the default values. File='{VnManagerUserSettingsStore.FileName}'.");
+                api.Dialogs.ShowMessage($"Atenção: {VnManagerUserSettingsStore.RecreatedMessage}", title);
+            }
         }
         catch (Exception exception)
         {
             LogFailure(mode, "settings", VnManagerUserSettingsStore.FileName, exception, api.Paths.ExtensionsDataPath);
-            api.Dialogs.ShowErrorMessage(
-                exception is InvalidDataException
-                    ? "O arquivo de configuração config.json está corrompido. Abra as configurações do VN Manager e salve para recriá-lo."
-                    : "Não foi possível ler o arquivo de configuração config.json. Consulte extensions.log.",
-                title);
+            api.Dialogs.ShowErrorMessage("Não foi possível ler o arquivo de configuração config.json. Consulte extensions.log.", title);
             return;
         }
 

@@ -146,7 +146,7 @@ public sealed class AutomaticArchiveImportTests : IDisposable
     {
         WriteArchives(1);
 
-        await _import.Start(() => _settings);
+        await _import.Start(UserSettings);
         Assert.Empty(_library.Games);
 
         _dispatcher.RunPending();
@@ -157,7 +157,7 @@ public sealed class AutomaticArchiveImportTests : IDisposable
     public async Task Disposed_import_changes_nothing()
     {
         WriteArchives(1);
-        await _import.Start(() => _settings);
+        await _import.Start(UserSettings);
 
         _import.Dispose();
         _dispatcher.RunPending();
@@ -182,25 +182,40 @@ public sealed class AutomaticArchiveImportTests : IDisposable
         Assert.DoesNotContain(_logger.Messages, message => message.IndexOf(_root, StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
-    [Theory]
-    [InlineData(true, "VN Manager: o arquivo de configuração config.json está corrompido e a importação automática não rodou. Abra as configurações do plugin e salve para recriá-lo.")]
-    [InlineData(false, "VN Manager: não foi possível concluir a importação automática. Consulte extensions.log.")]
-    public async Task Unreadable_settings_are_announced(bool isCorrupted, string message)
+    [Fact]
+    public async Task Corrupted_settings_are_recreated_and_announced()
     {
         WriteArchives(1);
+        File.WriteAllText(SettingsPath, "{ broken");
+        VnManagerUserSettings? saved = null;
 
-        await _import.Start(() => throw (isCorrupted ? new InvalidDataException(_root) : new IOException(_root)));
+        await _import.Start(new VnManagerUserSettingsStore(SettingsPath, () => throw new FormatException(_root), settings => saved = settings));
         _dispatcher.RunPending();
 
         Assert.Empty(_library.Games);
-        Assert.Equal([(message, true)], _notifications);
+        Assert.False(saved!.AutomaticImport);
+        Assert.Equal(
+            [("VN Manager: o arquivo de configuração config.json estava corrompido e foi recriado com os valores padrão. O antigo foi guardado em config.json.bak. A importação automática foi desligada; ative-a de novo nas configurações do plugin.", true)],
+            _notifications);
         Assert.Contains("config.json", Assert.Single(_logger.Messages));
-        Assert.DoesNotContain(_root, _logger.Messages[0]);
     }
+
+    [Fact]
+    public async Task Settings_in_use_are_announced()
+    {
+        await _import.Start(new VnManagerUserSettingsStore(SettingsPath, () => throw new IOException(_root), _ => { }));
+
+        Assert.Equal([("VN Manager: não foi possível concluir a importação automática. Consulte extensions.log.", true)], _notifications);
+        Assert.DoesNotContain(_root, Assert.Single(_logger.Messages));
+    }
+
+    private string SettingsPath => Path.Combine(_root, "config.json");
+
+    private VnManagerUserSettingsStore UserSettings => new(SettingsPath, () => _settings, _ => { });
 
     private async Task Run()
     {
-        await _import.Start(() => _settings);
+        await _import.Start(UserSettings);
         _dispatcher.RunPending();
     }
 
