@@ -45,13 +45,13 @@ public sealed class VirtualDriveSettingsTests
         drives.Count = 3;
 
         var existing = drives.Rows[0].Options.Select(option => option.Name).ToArray();
-        Assert.Equal(23, existing.Length);
+        Assert.Equal(24, existing.Length);
+        Assert.Equal("Automática (K:)", existing[0]);
         Assert.Contains("K:", existing);
         Assert.Contains("V:", existing);
         Assert.DoesNotContain("A:", existing);
         Assert.DoesNotContain("B:", existing);
         Assert.DoesNotContain("C:", existing);
-        Assert.DoesNotContain("Automática", existing);
         Assert.Equal("Automática", drives.Rows[2].Options[0].Name);
     }
 
@@ -112,10 +112,27 @@ public sealed class VirtualDriveSettingsTests
         Assert.Equal(['K', 'V'], drives.LettersToAdopt!);
     }
 
+    [Fact]
+    public void Saved_automatic_drive_stays_automatic_and_shows_its_letter()
+    {
+        var drives = new VirtualDriveSettings(_system, new FakeLogger());
+        drives.Load(['K', 'V'], [1]);
+
+        Assert.Equal(["K:", "Automática (V:)"], drives.Rows.Select(row => row.Selected.Name));
+        Assert.Equal([1], drives.AutomaticDrives);
+        Assert.False(drives.HasChanged);
+        Assert.False(drives.HasChangedAutomaticDrives);
+
+        drives.Rows[0].Letter = null;
+        Assert.Equal([0, 1], drives.AutomaticDrives);
+        Assert.False(drives.HasChanged);
+        Assert.True(drives.HasChangedAutomaticDrives);
+    }
+
     private VirtualDriveSettings Load(params char[] saved)
     {
         var drives = new VirtualDriveSettings(_system, new FakeLogger());
-        drives.Load(saved.Length == 0 ? null : saved);
+        drives.Load(saved.Length == 0 ? null : saved, null);
         return drives;
     }
 

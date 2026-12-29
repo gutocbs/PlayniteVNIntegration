@@ -45,6 +45,9 @@ public sealed class PluginConfigurationValues : ObservableValues
     /// <summary>Letters of the virtual drives that the installer may use, in disc order; null when never configured.</summary>
     public IReadOnlyList<char>? VirtualDriveLetters { get; set; }
 
+    /// <summary>Zero-based drives whose letter Windows chooses; only the settings page uses them. Null when never configured.</summary>
+    public IReadOnlyList<int>? AutomaticVirtualDrives { get; set; }
+
     public ObservableCollection<ExecutableRuleValues> ExecutableRules { get; private set; } = [];
 
     public PluginConfigurationValues Clone()

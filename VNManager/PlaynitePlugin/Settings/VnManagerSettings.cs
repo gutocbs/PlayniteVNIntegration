@@ -114,6 +114,7 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         if (!Drives.HasChanged)
         {
             if (Drives.LettersToAdopt is { } letters) Values.VirtualDriveLetters = letters;
+            if (Drives.HasChangedAutomaticDrives) Values.AutomaticVirtualDrives = Drives.AutomaticDrives;
             return null;
         }
 
@@ -146,7 +147,8 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         }
 
         if (result.Letters is not null) Values.VirtualDriveLetters = result.Letters;
-        Drives.Load(Values.VirtualDriveLetters);
+        if (!result.CountFailed && Drives.HasChangedAutomaticDrives) Values.AutomaticVirtualDrives = Drives.AutomaticDrives;
+        Drives.Load(Values.VirtualDriveLetters, Values.AutomaticVirtualDrives);
         return result;
     }
 
@@ -203,7 +205,7 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         var profileId = Values.LocaleEmulatorProfileId;
         Notify(nameof(Values));
         LoadProfiles(profileId);
-        Drives.Load(Values.VirtualDriveLetters);
+        Drives.Load(Values.VirtualDriveLetters, Values.AutomaticVirtualDrives);
         Notify(nameof(OffersDriveProgram));
         Values.PropertyChanged += ValuesChanged;
     }

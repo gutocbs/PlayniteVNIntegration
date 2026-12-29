@@ -50,9 +50,14 @@ internal sealed class ConfigurationField(
             "VirtualDriveLetters",
             (values, node) => values.VirtualDriveLetters = node.AsArray().Select(ToDriveLetter).ToArray(),
             (values, _) => new JsonArray((values.VirtualDriveLetters ?? []).Select(letter => (JsonNode?)JsonValue.Create(letter.ToString())).ToArray()),
-            (original, edited) => original.VirtualDriveLetters is null
-                ? edited.VirtualDriveLetters is null
-                : edited.VirtualDriveLetters is not null && original.VirtualDriveLetters.SequenceEqual(edited.VirtualDriveLetters),
+            (original, edited) => HasSameItems(original.VirtualDriveLetters, edited.VirtualDriveLetters),
+            isOptional: true),
+        new(
+            ConfigurationFiles.DiskImage,
+            "AutomaticVirtualDrives",
+            (values, node) => values.AutomaticVirtualDrives = node.AsArray().Select(item => item!.GetValue<int>()).ToArray(),
+            (values, _) => new JsonArray((values.AutomaticVirtualDrives ?? []).Select(index => (JsonNode?)JsonValue.Create(index)).ToArray()),
+            (original, edited) => HasSameItems(original.AutomaticVirtualDrives, edited.AutomaticVirtualDrives),
             isOptional: true),
         Text(ConfigurationFiles.LocaleEmulator, "localeEmulatorExecutable", values => values.LocaleEmulatorExecutable, (values, text) => values.LocaleEmulatorExecutable = text),
         Text(ConfigurationFiles.LocaleEmulator, "profileId", values => values.LocaleEmulatorProfileId, (values, text) => values.LocaleEmulatorProfileId = text),
@@ -65,6 +70,9 @@ internal sealed class ConfigurationField(
         new(ConfigurationFiles.ProcessManagement, "executables", ExecutableRulesJson.Read, ExecutableRulesJson.Write, ExecutableRulesJson.HasSameRules),
         Number(ConfigurationFiles.Logging, "MaxLogFiles", values => values.LauncherLogDays, (values, text) => values.LauncherLogDays = text)
     ];
+
+    private static bool HasSameItems<T>(IReadOnlyList<T>? original, IReadOnlyList<T>? edited) =>
+        original is null ? edited is null : edited is not null && original.SequenceEqual(edited);
 
     private static char ToDriveLetter(JsonNode? node)
     {

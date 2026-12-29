@@ -28,7 +28,7 @@ Nova seção "Discos virtuais", entre "Programa" e "Tempos":
 
 - **Quantidade:** de 0 a 15, o limite do VirtualCloneDrive.
 - **Disco 1, Disco 2...:** uma lista de letras para cada disco. Ela mostra as letras livres e as já usadas por esses discos. `A:` e `B:` ficam fora.
-- **Automática:** opção inicial de um disco novo. O Windows escolhe a letra e não há pedido de administrador. Depois de salvar, a tela mostra a letra escolhida.
+- **Automática:** opção inicial de um disco novo, sempre disponível e mantida depois de salvar. O Windows escolhe a letra e não há pedido de administrador. Em um disco que já existe, a opção mostra a letra atual, como em "Automática (N:)", e escolhê-la não muda a letra.
 - **Texto de ajuda:** explica a ordem, que a quantidade vale para todo o VirtualCloneDrive e que trocar letras pede administrador.
 
 A tela mostra os discos que existem no Windows ao abrir, não apenas o que está salvo. Se alguém mudou os discos fora do Playnite, um aviso pede para conferir e salvar.
@@ -68,6 +68,8 @@ Cancelar não muda nada no sistema.
 ```json
 "VirtualDriveLetters": ["K", "V"]
 ```
+
+Os discos em Automática ficam em `AutomaticVirtualDrives`, pelo número a partir de 0 (`[0]` é o Disco 1). O Installer ignora esse campo e continua usando `VirtualDriveLetters`, que sempre tem a letra real.
 
 A ordem é a do VirtualCloneDrive: a primeira letra é a do disco 0. Não há campo separado para a quantidade, que é o tamanho da lista. O nome `DriveLetters` não é usado porque já existiu em versões antigas do arquivo e o Installer deve continuar a ignorá-lo.
 

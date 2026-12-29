@@ -138,7 +138,7 @@ public sealed class VnManagerSettingsTests : IDisposable
 
         Assert.Empty(_fixture.Drives.Changes);
         Assert.Contains("00:00:50", _fixture.Read("disk-image.json"));
-        Assert.DoesNotContain("VirtualDriveLetters", _fixture.Read("disk-image.json"));
+        Assert.DoesNotContain("VirtualDrive", _fixture.Read("disk-image.json"));
     }
 
     [Fact]
@@ -157,6 +157,47 @@ public sealed class VnManagerSettingsTests : IDisposable
 
         _fixture.Settings.EndEdit();
         Assert.Equal(2, _fixture.Drives.Changes.Count);
+    }
+
+    [Fact]
+    public void Automatic_choice_is_kept_after_saving_and_can_be_chosen_again()
+    {
+        ConfigureDisk();
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Count = 3;
+        Save();
+
+        _fixture.Settings.BeginEdit();
+        Assert.Equal(["K:", "V:", "Automática (L:)"], SelectedDrives());
+        _fixture.Settings.Drives.Rows[2].Letter = 'X';
+        Save();
+
+        _fixture.Settings.BeginEdit();
+        Assert.Equal(["K:", "V:", "X:"], SelectedDrives());
+        _fixture.Drives.Changes.Clear();
+        _fixture.InstallerRunning = true;
+        _fixture.Settings.Drives.Rows[2].Letter = null;
+        Save();
+
+        _fixture.Settings.BeginEdit();
+        Assert.Equal(["K:", "V:", "Automática (X:)"], SelectedDrives());
+        Assert.Empty(_fixture.Drives.Changes);
+        Assert.Equal(['K', 'V', 'X'], SavedLetters());
+    }
+
+    [Fact]
+    public void Failed_count_keeps_the_saved_automatic_choice()
+    {
+        ConfigureDisk("""["K","V"], "AutomaticVirtualDrives": [1]""");
+        _fixture.Drives.CountFailure = new InvalidOperationException();
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Count = 3;
+
+        Save();
+
+        _fixture.Settings.BeginEdit();
+        Assert.Equal(["K:", "Automática (V:)"], SelectedDrives());
+        Assert.Equal([1], _fixture.Settings.Values.AutomaticVirtualDrives!);
     }
 
     [Fact]
@@ -272,6 +313,8 @@ public sealed class VnManagerSettingsTests : IDisposable
         Assert.True(_fixture.Settings.VerifySettings(out var errors), string.Join("\n", errors));
         _fixture.Settings.EndEdit();
     }
+
+    private string[] SelectedDrives() => _fixture.Settings.Drives.Rows.Select(row => row.Selected.Name).ToArray();
 
     private char[] SavedLetters()
     {

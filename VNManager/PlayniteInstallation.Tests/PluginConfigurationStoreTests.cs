@@ -266,6 +266,18 @@ public sealed class PluginConfigurationStoreTests : IDisposable
         Assert.Empty(Save(values => values.VirtualDriveLetters = letters.ToCharArray()).Saved);
     }
 
+    [Fact]
+    public void Automatic_drives_round_trip()
+    {
+        Assert.Null(_store.Load().Values.AutomaticVirtualDrives);
+
+        Assert.Equal([DiskImage], Save(values => values.AutomaticVirtualDrives = [0, 2]).Saved);
+
+        Assert.Equal("[0,2]", Json(DiskImage)["AutomaticVirtualDrives"]!.ToJsonString());
+        Assert.Equal([0, 2], _store.Load().Values.AutomaticVirtualDrives!);
+        Assert.Empty(Save(values => values.AutomaticVirtualDrives = [0, 2]).Saved);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -280,6 +292,7 @@ public sealed class PluginConfigurationStoreTests : IDisposable
         });
 
         Assert.False(Json(DiskImage).ContainsKey("VirtualDriveLetters"));
+        Assert.False(Json(DiskImage).ContainsKey("AutomaticVirtualDrives"));
     }
 
     [Theory]

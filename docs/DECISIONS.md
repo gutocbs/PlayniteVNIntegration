@@ -115,6 +115,8 @@ The settings page changes how many VirtualCloneDrive drives exist and which lett
 they use. The plugin applies the change when the settings are saved and writes the
 resulting letters to `VirtualDriveLetters` in `disk-image.json`. The VN Install
 Orchestrator only uses the listed drives, in that order, and never changes the system.
+`AutomaticVirtualDrives` lists the drives whose letter Windows chooses; only the settings
+page uses it.
 
 The number of drives is changed through `ElbyVCD.dll`, the 32-bit library installed
 with VirtualCloneDrive, inside the Playnite process. Its functions are not documented

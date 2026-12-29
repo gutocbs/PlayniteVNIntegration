@@ -20,6 +20,8 @@ public sealed class VirtualDriveSettings : INotifyPropertyChanged
     private readonly ILogger _logger;
     private IReadOnlyList<VirtualDrive> _current = [];
     private IReadOnlyList<DriveLetterOption> _letters = [];
+    private IReadOnlyList<int> _savedAutomaticDrives = [];
+    private IReadOnlyList<int> _loadedAutomaticDrives = [];
 
     internal VirtualDriveSettings(IVirtualDriveSystem system, ILogger logger)
     {
@@ -62,8 +64,14 @@ public sealed class VirtualDriveSettings : INotifyPropertyChanged
 
     internal IReadOnlyList<char?> Desired => Rows.Select(row => row.Letter).ToArray();
 
-    internal void Load(IReadOnlyList<char> savedLetters)
+    /// <summary>Drives whose letter Windows chooses.</summary>
+    internal IReadOnlyList<int> AutomaticDrives => Enumerable.Range(0, Rows.Count).Where(index => Rows[index].Letter is null).ToArray();
+
+    internal bool HasChangedAutomaticDrives => !_loadedAutomaticDrives.SequenceEqual(AutomaticDrives);
+
+    internal void Load(IReadOnlyList<char> savedLetters, IReadOnlyList<int> automaticDrives)
     {
+        _savedAutomaticDrives = automaticDrives ?? [];
         var warnings = new List<string>();
         IReadOnlyCollection<char> usedLetters = [];
         LettersToAdopt = null;
@@ -105,6 +113,7 @@ public sealed class VirtualDriveSettings : INotifyPropertyChanged
             .ToArray();
         Rows.Clear();
         for (var index = 0; index < _current.Count; index++) Rows.Add(CreateRow(index));
+        _loadedAutomaticDrives = AutomaticDrives;
         Notify(string.Empty);
     }
 
@@ -126,8 +135,10 @@ public sealed class VirtualDriveSettings : INotifyPropertyChanged
     {
         var isNew = index >= _current.Count;
         var letter = isNew ? null : _current[index].Letter;
-        IReadOnlyList<DriveLetterOption> options = letter is not null ? _letters : [new DriveLetterOption("Automática", null), .. isNew ? _letters : []];
-        return new VirtualDriveRow($"Disco {index + 1}", options, letter);
+        // Windows keeps the current letter of an existing drive, so the option shows it.
+        var automatic = new DriveLetterOption(letter is null ? "Automática" : $"Automática ({letter}:)", null);
+        IReadOnlyList<DriveLetterOption> options = [automatic, .. isNew || letter is not null ? _letters : []];
+        return new VirtualDriveRow($"Disco {index + 1}", options, _savedAutomaticDrives.Contains(index) ? null : letter);
     }
 
     private static char[] LettersOf(IReadOnlyList<VirtualDrive> drives) =>
