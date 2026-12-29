@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace VnManager.PlaynitePlugin.Settings;
@@ -9,4 +10,10 @@ internal interface ISettingsPrompts
     string SelectExecutable(string initial);
     bool ConfirmReplacingInvalidFile(string fileName);
     void ShowSaveFailure(IReadOnlyCollection<string> fileNames);
+
+    /// <summary>Runs the action outside the window thread and returns when it ends.</summary>
+    void RunWithProgress(string text, Action action);
+    bool ConfirmOpeningDriveProgram(string message);
+    void ShowDriveWarning(string message);
+    void OpenProgram(string path);
 }

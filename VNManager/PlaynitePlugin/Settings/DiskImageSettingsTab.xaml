@@ -7,6 +7,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="SettingsStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
         </ResourceDictionary>
     </UserControl.Resources>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -24,6 +25,52 @@
                          Text="{Binding Values.VirtualCloneDriveExecutable, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Grid.Column="2" Margin="8,0,0,0" Padding="12,3" Content="Procurar..." Click="BrowseProgramClick" />
             </Grid>
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Discos virtuais" />
+            <Border Style="{StaticResource SectionLine}" />
+            <Border BorderBrush="{DynamicResource WarningBrush}" BorderThickness="3,0,0,0" Padding="12,4,0,4">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Margin" Value="0,0,0,12" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Drives.Warning}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Margin="16,0,0,0" Padding="12,3" VerticalAlignment="Center"
+                            Content="Abrir VirtualCloneDrive" Click="OpenDriveProgramClick"
+                            Visibility="{Binding OffersDriveProgram, Converter={StaticResource VisibleWhenTrue}}" />
+                    <TextBlock Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Drives.Warning}" />
+                </DockPanel>
+            </Border>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Quantidade" />
+                <ComboBox Grid.Column="1" AutomationProperties.Name="Quantidade" IsEnabled="{Binding Drives.CanChangeCount}"
+                          ItemsSource="{Binding Drives.Counts}" SelectedItem="{Binding Drives.Count}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Drives.Rows}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="170" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Name}" />
+                            <ComboBox Grid.Column="1" AutomationProperties.Name="{Binding Name}"
+                                      ItemsSource="{Binding Options}" DisplayMemberPath="Name" SelectedItem="{Binding Selected}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource FieldHint}" Margin="0,0,0,12"
+                       Text="O disco 1 do jogo usa a primeira letra, o disco 2 usa a segunda, e assim por diante. A quantidade vale para todo o VirtualCloneDrive. Trocar uma letra pede permissão de administrador; em Automática, o Windows escolhe." />
             <TextBlock Style="{StaticResource SectionTitle}" Text="Tempos" />
             <Border Style="{StaticResource SectionLine}" />
             <Grid Margin="0,0,0,12">

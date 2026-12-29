@@ -124,4 +124,144 @@ public sealed class VnManagerSettingsTests : IDisposable
         Assert.Equal(("removed", "removed"), (profile.Id, profile.Name));
         Assert.Equal("removed", _fixture.Settings.Values.LocaleEmulatorProfileId);
     }
+
+    [Fact]
+    public void Saving_another_tab_does_not_touch_the_drives()
+    {
+        ConfigureDisk();
+        _fixture.InstallerRunning = true;
+        _fixture.Drives.Mounted = 'K';
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Values.MountTimeoutSeconds = "50";
+
+        Save();
+
+        Assert.Empty(_fixture.Drives.Changes);
+        Assert.Contains("00:00:50", _fixture.Read("disk-image.json"));
+        Assert.DoesNotContain("VirtualDriveLetters", _fixture.Read("disk-image.json"));
+    }
+
+    [Fact]
+    public void Saving_drives_writes_the_resulting_letters()
+    {
+        ConfigureDisk();
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Count = 3;
+        _fixture.Settings.Drives.Rows[1].Letter = 'X';
+
+        Save();
+
+        Assert.Equal(["count 3", "letters 1=X"], _fixture.Drives.Changes);
+        Assert.Equal(['K', 'X', 'L'], SavedLetters());
+        Assert.Empty(_fixture.Prompts.DriveMessages);
+
+        _fixture.Settings.EndEdit();
+        Assert.Equal(2, _fixture.Drives.Changes.Count);
+    }
+
+    [Fact]
+    public void Saving_adopts_drives_changed_outside_playnite()
+    {
+        ConfigureDisk("""["K"]""");
+        _fixture.InstallerRunning = true;
+        _fixture.Settings.BeginEdit();
+
+        Save();
+
+        Assert.Empty(_fixture.Drives.Changes);
+        Assert.Equal(['K', 'V'], SavedLetters());
+    }
+
+    [Fact]
+    public void Cancelling_changes_no_drive()
+    {
+        ConfigureDisk();
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Count = 5;
+
+        _fixture.Settings.CancelEdit();
+
+        Assert.Equal(2, _fixture.Settings.Drives.Count);
+        Assert.Empty(_fixture.Drives.Changes);
+    }
+
+    [Fact]
+    public void Drive_errors_block_every_change()
+    {
+        ConfigureDisk();
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Count = 1;
+        _fixture.Drives.Mounted = 'K';
+
+        Assert.False(_fixture.Settings.VerifySettings(out var errors));
+
+        Assert.Equal(["Imagens de disco > Discos virtuais: desmonte a imagem em K: antes de mudar os discos."], errors);
+        Assert.Empty(_fixture.Drives.Changes);
+    }
+
+    [Fact]
+    public void Changing_drives_needs_the_program()
+    {
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Count = 1;
+
+        Assert.False(_fixture.Settings.VerifySettings(out var errors));
+
+        Assert.Equal(["Imagens de disco > VirtualCloneDrive: informe o executável."], errors);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Failed_count_keeps_saved_letters_and_offers_the_program(bool opens)
+    {
+        ConfigureDisk("""["K","V"]""");
+        _fixture.Drives.CountFailure = new InvalidOperationException();
+        _fixture.Prompts.OpenDriveProgram = opens;
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Count = 3;
+        _fixture.Settings.Values.MountTimeoutSeconds = "50";
+
+        Save();
+
+        Assert.Equal(['K', 'V'], SavedLetters());
+        Assert.Contains("00:00:50", _fixture.Read("disk-image.json"));
+        Assert.Equal(["Não foi possível mudar a quantidade de discos. Abrir o VirtualCloneDrive para mudar por lá?"], _fixture.Prompts.DriveMessages);
+        Assert.Equal(opens ? [_fixture.PathOf("VCDPrefs.exe")] : [], _fixture.Prompts.OpenedPrograms);
+    }
+
+    [Fact]
+    public void Unchanged_letters_are_reported()
+    {
+        ConfigureDisk();
+        _fixture.Drives.Letters = ['K', 'L'];
+        _fixture.Drives.AssignFailure = new OperationCanceledException();
+        _fixture.Settings.BeginEdit();
+        _fixture.Settings.Drives.Rows[1].Letter = 'X';
+
+        Save();
+
+        Assert.Equal(['K', 'L'], SavedLetters());
+        Assert.Equal(["Algumas letras não mudaram:\nDisco 2 continua em L:."], _fixture.Prompts.DriveMessages);
+    }
+
+    private void ConfigureDisk(string? letters = null)
+    {
+        _fixture.Write("VCDPrefs.exe", "");
+        var executable = _fixture.PathOf("VCDMount.exe").Replace(@"\", @"\\");
+        var property = letters is null ? "" : $", \"VirtualDriveLetters\": {letters}";
+        _fixture.Write("disk-image.json", $$"""{"VirtualCloneDriveExecutable":"{{executable}}","MountReadinessTimeout":"00:00:30","AutoPlayObservationWindow":"00:00:03","ReadinessPollInterval":"00:00:00.250"{{property}}}""");
+    }
+
+    private void Save()
+    {
+        Assert.True(_fixture.Settings.VerifySettings(out var errors), string.Join("\n", errors));
+        _fixture.Settings.EndEdit();
+    }
+
+    private char[] SavedLetters()
+    {
+        _fixture.Settings.BeginEdit();
+        return _fixture.Settings.Values.VirtualDriveLetters!.ToArray();
+    }
 }

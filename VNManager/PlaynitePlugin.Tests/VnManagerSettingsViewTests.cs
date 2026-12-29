@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using VnManager.PlaynitePlugin.Settings;
 
@@ -159,6 +160,65 @@ public sealed class VnManagerSettingsViewTests : IDisposable
             window.Close();
         }
     });
+
+    [Fact]
+    public void Drives_are_edited_in_the_disk_image_tab() => StaThread.Run(() => ShowDiskTab(tab =>
+    {
+        var combos = VisualDescendants<ComboBox>(tab).ToDictionary(AutomationProperties.GetName);
+        Assert.Equal(["Disco 1", "Disco 2", "Quantidade"], combos.Keys.OrderBy(name => name));
+
+        combos["Quantidade"].SelectedItem = 3;
+        ProcessBindings();
+        combos = VisualDescendants<ComboBox>(tab).ToDictionary(AutomationProperties.GetName);
+        Assert.Equal(4, combos.Count);
+
+        combos["Disco 2"].SelectedItem = combos["Disco 2"].Items.Cast<DriveLetterOption>().Single(option => option.Name == "X:");
+        Assert.Equal('X', _fixture.Settings.Drives.Rows[1].Letter);
+        Assert.All(VisualDescendants<Button>(tab).Where(button => (string)button.Content == "Abrir VirtualCloneDrive"), button => Assert.False(button.IsVisible));
+    }));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Fixed_count_only_disables_its_own_field(bool hasProgram) => StaThread.Run(() =>
+    {
+        _fixture.Drives.CanChangeCount = false;
+        if (hasProgram) _fixture.Write("VCDPrefs.exe", "");
+        _fixture.Write("disk-image.json", $$"""{"VirtualCloneDriveExecutable":"{{_fixture.PathOf("VCDMount.exe").Replace(@"\", @"\\")}}"}""");
+        ShowDiskTab(tab =>
+        {
+            var combos = VisualDescendants<ComboBox>(tab).ToDictionary(AutomationProperties.GetName);
+            Assert.False(combos["Quantidade"].IsEnabled);
+            Assert.True(combos["Disco 1"].IsEnabled);
+
+            var button = VisualDescendants<Button>(tab).Single(item => (string)item.Content == "Abrir VirtualCloneDrive");
+            Assert.Equal(hasProgram, button.IsVisible);
+            Click(button);
+            Assert.Equal(hasProgram ? [_fixture.PathOf("VCDPrefs.exe")] : [], _fixture.Prompts.OpenedPrograms);
+        });
+    });
+
+    private void ShowDiskTab(Action<DependencyObject> check)
+    {
+        var view = CreateView();
+        view.Tabs.SelectedIndex = 1;
+        var window = new Window { Content = view, Width = 740, Height = 900, Left = -5000, ShowInTaskbar = false, ShowActivated = false };
+        window.Show();
+        try
+        {
+            ProcessBindings();
+            check(view);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static IEnumerable<T> VisualDescendants<T>(DependencyObject root) => Enumerable
+        .Range(0, VisualTreeHelper.GetChildrenCount(root))
+        .Select(index => VisualTreeHelper.GetChild(root, index))
+        .SelectMany(child => (child is T match ? new[] { match } : []).Concat(VisualDescendants<T>(child)));
 
     private VnManagerSettingsView CreateView()
     {

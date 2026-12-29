@@ -20,14 +20,19 @@ internal sealed class SettingsFixture : IDisposable
         Write("locale-emulator.json", $$"""{"localeEmulatorExecutable":"{{PathOf("LEProc.exe").Replace(@"\", @"\\")}}","profileId":"id-2","pollingInterval":"00:00:01"}""");
         Settings = new VnManagerSettings(
             new PluginConfigurationStore(PathOf("settings.json"), _directory),
-            () => false,
+            () => InstallerRunning,
             Prompts,
+            Drives,
             LogManager.GetLogger());
     }
 
     public VnManagerSettings Settings { get; }
 
     public FakePrompts Prompts { get; } = new();
+
+    public FakeVirtualDriveSystem Drives { get; } = new();
+
+    public bool InstallerRunning { get; set; }
 
     public string PathOf(string fileName) => Path.Combine(_directory, fileName);
 
@@ -56,6 +61,22 @@ internal sealed class SettingsFixture : IDisposable
             ConfirmedFiles.Add(fileName);
             return ReplaceInvalidFiles;
         }
+
+        public bool OpenDriveProgram { get; set; }
+        public List<string> DriveMessages { get; } = [];
+        public List<string> OpenedPrograms { get; } = [];
+
+        public void RunWithProgress(string text, Action action) => action();
+
+        public bool ConfirmOpeningDriveProgram(string message)
+        {
+            DriveMessages.Add(message);
+            return OpenDriveProgram;
+        }
+
+        public void ShowDriveWarning(string message) => DriveMessages.Add(message);
+
+        public void OpenProgram(string path) => OpenedPrograms.Add(path);
 
         public void ShowSaveFailure(IReadOnlyCollection<string> fileNames) => FailedFiles.AddRange(fileNames);
     }

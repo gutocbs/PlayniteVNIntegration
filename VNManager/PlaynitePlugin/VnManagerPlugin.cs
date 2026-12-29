@@ -85,6 +85,7 @@ public sealed class VnManagerPlugin : GenericPlugin
             Path.Combine(GetPluginUserDataPath(), "Configuration")),
         IsInstallerRunning,
         new PlayniteSettingsPrompts(PlayniteApi),
+        new WindowsVirtualDriveSystem(),
         _logger);
 
     public override UserControl GetSettingsView(bool firstRunView) => new VnManagerSettingsView();

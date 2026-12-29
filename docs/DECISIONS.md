@@ -106,3 +106,25 @@ The supervisor and the VN Install Orchestrator are separate processes that alrea
 read these files and cannot call Playnite. Copying the values from Playnite settings
 to JSON would create two sources that can diverge. A separate importer extension
 would keep two plugins and repeat the rules that decide which games can be installed.
+
+## ADR-008 - Virtual drives are changed by the plugin
+
+Status: Accepted
+
+The settings page changes how many VirtualCloneDrive drives exist and which letters
+they use. The plugin applies the change when the settings are saved and writes the
+resulting letters to `VirtualDriveLetters` in `disk-image.json`. The VN Install
+Orchestrator only uses the listed drives, in that order, and never changes the system.
+
+The number of drives is changed through `ElbyVCD.dll`, the 32-bit library installed
+with VirtualCloneDrive, inside the Playnite process. Its functions are not documented
+by the vendor. When they are missing or fail, the page tells the user to change the
+number in VirtualCloneDrive. Letters are changed by a Windows PowerShell script that
+runs as administrator; it is the only step that asks for that permission.
+
+Reason:
+
+Drives belong to the whole computer, so they only change when the user asks for it on
+a screen that can explain the result and ask for permission. The orchestrator runs in
+the background and has no windows. VirtualCloneDrive has no documented command to
+change the number of drives.

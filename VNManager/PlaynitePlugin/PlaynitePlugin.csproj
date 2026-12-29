@@ -10,6 +10,7 @@
     <PackageReference Include="PlayniteSDK" Version="6.16.0" />
     <PackageReference Include="VNInstallation.Protocol" Version="$(VNInstallationProtocolVersion)" />
     <ProjectReference Include="..\PlayniteInstallation\PlayniteInstallation.csproj" />
+    <Reference Include="System.Management" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationFramework" />
     <None Include="..\LauncherSupervisor\bin\Release\net10.0\publish\**\*" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

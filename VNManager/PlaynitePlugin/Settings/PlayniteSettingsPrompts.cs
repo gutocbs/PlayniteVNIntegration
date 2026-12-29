@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using Playnite.SDK;
@@ -25,6 +27,32 @@ internal sealed class PlayniteSettingsPrompts(IPlayniteAPI api) : ISettingsPromp
     public void ShowSaveFailure(IReadOnlyCollection<string> fileNames) => api.Dialogs.ShowErrorMessage(
         $"Não foi possível salvar: {string.Join(", ", fileNames)}.\n\nConsulte extensions.log.",
         Caption);
+
+    public void RunWithProgress(string text, Action action)
+    {
+        var progress = api.Dialogs.ActivateGlobalProgress(
+            _ => action(),
+            new GlobalProgressOptions(text, cancelable: false) { IsIndeterminate = true });
+        if (progress.Error is not null) throw progress.Error;
+    }
+
+    public bool ConfirmOpeningDriveProgram(string message) =>
+        api.Dialogs.ShowMessage(message, Caption, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+
+    public void ShowDriveWarning(string message) =>
+        api.Dialogs.ShowMessage(message, Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public void OpenProgram(string path)
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Win32Exception)
+        {
+            // Windows already told the user, or the user declined to run it.
+        }
+    }
 
     private static string GetDirectory(string path)
     {

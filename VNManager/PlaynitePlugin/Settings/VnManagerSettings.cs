@@ -1,28 +1,41 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Playnite.SDK;
 using VnManager.PlayniteInstallation.Configuration;
+using VnManager.PlayniteInstallation.VirtualDrives;
 
 namespace VnManager.PlaynitePlugin.Settings;
 
 /// <summary>State of the settings page. Playnite calls BeginEdit when the page opens and EndEdit when it is saved.</summary>
 public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
 {
+    private const string MissingDriveExecutable = "Imagens de disco > VirtualCloneDrive: informe o executável.";
+
     private readonly PluginConfigurationStore _store;
     private readonly Func<bool> _isInstallerRunning;
     private readonly ISettingsPrompts _prompts;
+    private readonly IVirtualDriveSystem _driveSystem;
     private readonly ILogger _logger;
     private ConfigurationSnapshot _original = new(new PluginConfigurationValues(), [], []);
 
-    internal VnManagerSettings(PluginConfigurationStore store, Func<bool> isInstallerRunning, ISettingsPrompts prompts, ILogger logger)
+    internal VnManagerSettings(
+        PluginConfigurationStore store,
+        Func<bool> isInstallerRunning,
+        ISettingsPrompts prompts,
+        IVirtualDriveSystem driveSystem,
+        ILogger logger)
     {
         _store = store;
         _isInstallerRunning = isInstallerRunning;
         _prompts = prompts;
+        _driveSystem = driveSystem;
         _logger = logger;
+        Drives = new VirtualDriveSettings(driveSystem, logger);
     }
 
     public event PropertyChangedEventHandler PropertyChanged;
@@ -33,6 +46,11 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     public IReadOnlyList<LocaleEmulatorProfile> Profiles { get; private set; } = [];
 
     public bool HasProfiles => Profiles.Count > 0;
+
+    public VirtualDriveSettings Drives { get; }
+
+    /// <summary>True when the VirtualCloneDrive settings program can solve the warning about the drives.</summary>
+    public bool OffersDriveProgram => Drives.SuggestsProgram && DriveProgram is not null;
 
     /// <summary>Names the files that could not be read, or null.</summary>
     public string LoadWarning { get; private set; }
@@ -52,10 +70,114 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
     public bool VerifySettings(out List<string> errors)
     {
         errors = PluginConfigurationValidator.Validate(_original, Values, File.Exists, _isInstallerRunning).ToList();
+        if (Drives.HasChanged)
+        {
+            if (string.IsNullOrWhiteSpace(Values.VirtualCloneDriveExecutable) && !errors.Contains(MissingDriveExecutable)) errors.Add(MissingDriveExecutable);
+            errors.AddRange(Drives.Validate(_isInstallerRunning()));
+        }
+
         return errors.Count == 0;
     }
 
     public void EndEdit()
+    {
+        var driveChange = ChangeDrives();
+        SaveFiles();
+        if (driveChange is not null) ReportDriveChange(driveChange);
+    }
+
+    internal void OpenDriveProgram()
+    {
+        if (DriveProgram is { } program) _prompts.OpenProgram(program);
+    }
+
+    // The settings program is installed beside the configured VCDMount.exe.
+    private string DriveProgram
+    {
+        get
+        {
+            try
+            {
+                var program = Path.Combine(Path.GetDirectoryName(Values.VirtualCloneDriveExecutable.Trim()) ?? string.Empty, "VCDPrefs.exe");
+                return Path.IsPathRooted(program) && File.Exists(program) ? program : null;
+            }
+            catch (Exception exception) when (exception is ArgumentException or PathTooLongException)
+            {
+                return null;
+            }
+        }
+    }
+
+    // Runs before the files are saved, because they receive the letters that Windows really gave.
+    private VirtualDriveChangeResult ChangeDrives()
+    {
+        if (!Drives.HasChanged)
+        {
+            if (Drives.LettersToAdopt is { } letters) Values.VirtualDriveLetters = letters;
+            return null;
+        }
+
+        var desired = Drives.Desired;
+        var previousCount = 0;
+        VirtualDriveChangeResult result = null;
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            _prompts.RunWithProgress("Ajustando os discos virtuais...", () =>
+            {
+                previousCount = _driveSystem.GetDrives().Count;
+                result = new VirtualDriveChanger(_driveSystem, Thread.Sleep).Apply(desired);
+            });
+        }
+        catch (Exception exception)
+        {
+            result ??= new VirtualDriveChangeResult(null, true, [], exception);
+        }
+
+        var details = $"PreviousCount={previousCount}, RequestedCount={desired.Count}, Letters='{(result.Letters is null ? "unknown" : string.Concat(result.Letters))}', DurationMs={stopwatch.ElapsedMilliseconds}";
+        if (result.Failure is null)
+        {
+            _logger.Info($"Virtual drives changed. {details}.");
+        }
+        else
+        {
+            var outcome = result.Failure is OperationCanceledException ? "declined" : "failed";
+            _logger.Error($"Changing virtual drives {outcome}. {details}, CountFailed={result.CountFailed}, Exception='{result.Failure.GetType().FullName}', Message='{result.Failure.Message}'.");
+        }
+
+        if (result.Letters is not null) Values.VirtualDriveLetters = result.Letters;
+        Drives.Load(Values.VirtualDriveLetters);
+        return result;
+    }
+
+    private void ReportDriveChange(VirtualDriveChangeResult result)
+    {
+        if (result.CountFailed)
+        {
+            const string Failure = "Não foi possível mudar a quantidade de discos.";
+            if (DriveProgram is null)
+            {
+                _prompts.ShowDriveWarning(Failure);
+            }
+            else if (_prompts.ConfirmOpeningDriveProgram(Failure + " Abrir o VirtualCloneDrive para mudar por lá?"))
+            {
+                OpenDriveProgram();
+            }
+        }
+        else if (result.Letters is null)
+        {
+            _prompts.ShowDriveWarning(VirtualDriveSettings.ReadWarning);
+        }
+        else if (result.UnchangedDrives.Count > 0)
+        {
+            var lines = result.UnchangedDrives.Select(drive => drive.Letter is null
+                ? $"Disco {drive.Index + 1} está sem letra e não será usado."
+                : $"Disco {drive.Index + 1} continua em {drive.Letter}:.");
+            _prompts.ShowDriveWarning("Algumas letras não mudaram:\n" + string.Join("\n", lines));
+        }
+    }
+
+    private void SaveFiles()
     {
         var result = _store.Save(_original, Values, _prompts.ConfirmReplacingInvalidFile);
         if (result.Failures.Count == 0) return;
@@ -81,11 +203,14 @@ public sealed class VnManagerSettings : ISettings, INotifyPropertyChanged
         var profileId = Values.LocaleEmulatorProfileId;
         Notify(nameof(Values));
         LoadProfiles(profileId);
+        Drives.Load(Values.VirtualDriveLetters);
+        Notify(nameof(OffersDriveProgram));
         Values.PropertyChanged += ValuesChanged;
     }
 
     private void ValuesChanged(object sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(PluginConfigurationValues.VirtualCloneDriveExecutable)) Notify(nameof(OffersDriveProgram));
         if (e.PropertyName != nameof(PluginConfigurationValues.LocaleEmulatorExecutable)) return;
 
         // The path changes on every key; the disk is only read when the path can be complete.
