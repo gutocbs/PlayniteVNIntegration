@@ -78,6 +78,7 @@ Uma notificação do Playnite aparece somente quando há jogos novos ou problema
 | --- | --- |
 | Pasta indisponível | As outras continuam; a notificação informa a pasta |
 | Arquivo em uso ou ilegível | É ignorado, registrado no log e tentado na próxima abertura |
+| `config.json` corrompido | A importação automática não roda e avisa. As configurações abrem com um aviso e os valores padrão; ao salvar, perguntam antes de recriar o arquivo e guardam uma cópia `.bak`. A importação manual avisa e não continua |
 | Lista ilegível | A importação automática não roda e avisa. A manual guarda uma cópia `.bak` e recomeça a lista |
 
 O log registra quantidades, duração e falhas, sem caminhos completos.

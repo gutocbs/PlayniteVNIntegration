@@ -126,6 +126,60 @@ public sealed class AutomaticImportSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Corrupted_file_is_announced_and_recreated_only_after_confirmation()
+    {
+        CorruptFile();
+
+        _fixture.Settings.BeginEdit();
+        Assert.Equal(
+            "O arquivo de configuração config.json está corrompido. A aba Importação mostra os valores padrão; salve para recriá-lo.",
+            _fixture.Settings.LoadWarning);
+        Assert.False(Import.IsEnabled);
+
+        _fixture.Settings.EndEdit();
+        Assert.Equal((0, false), (_saves, File.Exists(_fixture.PathOf("config.json.bak"))));
+
+        _fixture.Prompts.ReplaceInvalidFiles = true;
+        _fixture.Settings.EndEdit();
+
+        Assert.Equal(["config.json", "config.json"], _fixture.Prompts.ConfirmedFiles);
+        Assert.Equal(1, _saves);
+        Assert.Equal("{ broken", _fixture.Read("config.json.bak"));
+    }
+
+    [Fact]
+    public void Corrupted_file_is_announced_beside_other_invalid_files()
+    {
+        CorruptFile();
+        _fixture.Write("disk-image.json", "{ broken");
+
+        _fixture.Settings.BeginEdit();
+
+        Assert.StartsWith("Não foi possível ler disk-image.json. Os campos mostram os valores padrão.\nO arquivo de configuração config.json está corrompido.", _fixture.Settings.LoadWarning);
+    }
+
+    [Fact]
+    public void File_in_use_is_not_replaced_by_the_default_values()
+    {
+        _fixture.LoadUserSettings = () => throw new IOException("Configured failure.");
+        _fixture.Settings.BeginEdit();
+        Assert.Equal("Não foi possível ler config.json. Os campos mostram os valores padrão.", _fixture.Settings.LoadWarning);
+
+        _fixture.LoadUserSettings = () => _fixture.UserSettings;
+        Import.IncludeZip = false;
+        _fixture.Settings.EndEdit();
+
+        Assert.Equal(0, _saves);
+        Assert.Equal(["config.json"], _fixture.Prompts.FailedFiles);
+    }
+
+    private void CorruptFile()
+    {
+        _fixture.Write("config.json", "{ broken");
+        _fixture.LoadUserSettings = () => throw new FormatException("Configured failure.");
+    }
+
+    [Fact]
     public void Save_failure_is_shown_and_the_files_are_still_saved()
     {
         _fixture.SaveUserSettings = _ => throw new IOException("Configured failure.");

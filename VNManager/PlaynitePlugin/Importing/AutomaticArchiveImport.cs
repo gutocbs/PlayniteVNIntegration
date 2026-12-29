@@ -19,11 +19,29 @@ internal sealed class AutomaticArchiveImport(
     Action<string, bool> notify,
     ILogger logger) : IDisposable
 {
+    private const string ImportFailure = "VN Manager: não foi possível concluir a importação automática. Consulte extensions.log.";
+
     private readonly CancellationTokenSource _cancellation = new();
 
     /// <summary>The task ends after the search, when the library change is already queued. It never fails.</summary>
-    public Task Start(VnManagerUserSettings settings)
+    public Task Start(Func<VnManagerUserSettings> loadSettings)
     {
+        VnManagerUserSettings settings;
+        try
+        {
+            settings = loadSettings();
+        }
+        catch (Exception exception)
+        {
+            LogFailure("settings", VnManagerUserSettingsStore.FileName, exception);
+            notify(
+                exception is InvalidDataException
+                    ? "VN Manager: o arquivo de configuração config.json está corrompido e a importação automática não rodou. Abra as configurações do plugin e salve para recriá-lo."
+                    : ImportFailure,
+                true);
+            return Task.CompletedTask;
+        }
+
         if (!settings.AutomaticImport) return Task.CompletedTask;
 
         var folders = settings.AutomaticImportFolders?.ToArray() ?? [];
@@ -69,7 +87,7 @@ internal sealed class AutomaticArchiveImport(
         catch (Exception exception)
         {
             LogFailure("import", "none", exception);
-            notify("VN Manager: não foi possível concluir a importação automática. Consulte extensions.log.", true);
+            notify(ImportFailure, true);
         }
     }
 

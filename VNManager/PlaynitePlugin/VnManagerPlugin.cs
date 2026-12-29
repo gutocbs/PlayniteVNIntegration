@@ -84,8 +84,7 @@ public sealed class VnManagerPlugin : GenericPlugin
         IsInstallerRunning,
         new PlayniteSettingsPrompts(PlayniteApi),
         new WindowsVirtualDriveSystem(),
-        LoadUserSettings,
-        SavePluginSettings,
+        CreateUserSettingsStore(),
         new LogFolder(GetPluginUserDataPath(), "vnmanager"),
         new LogFolder(GetOrchestratorPath("Logs"), "orchestrator"),
         _logger);
@@ -113,15 +112,12 @@ public sealed class VnManagerPlugin : GenericPlugin
         PlayniteApi,
         _logger,
         CreateImportedArchiveStore(),
-        () => LoadUserSettings().ToImportOptions(),
-        options =>
-        {
-            var settings = LoadUserSettings();
-            settings.SetImportOptions(options);
-            SavePluginSettings(settings);
-        }).Run(mode);
+        CreateUserSettingsStore()).Run(mode);
 
-    private VnManagerUserSettings LoadUserSettings() => LoadPluginSettings<VnManagerUserSettings>() ?? new VnManagerUserSettings();
+    private VnManagerUserSettingsStore CreateUserSettingsStore() => new(
+        Path.Combine(GetPluginUserDataPath(), VnManagerUserSettingsStore.FileName),
+        LoadPluginSettings<VnManagerUserSettings>,
+        SavePluginSettings);
 
     private void NotifyImport(string message, bool isProblem) => PlayniteApi.Notifications.Add(
         isProblem ? "VNManagerImportProblem" : "VNManagerImport",
@@ -151,7 +147,7 @@ public sealed class VnManagerPlugin : GenericPlugin
             CreateImportedArchiveStore(),
             NotifyImport,
             _logger);
-        _ = _automaticImport.Start(LoadUserSettings());
+        _ = _automaticImport.Start(CreateUserSettingsStore().Load);
     }
 
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)

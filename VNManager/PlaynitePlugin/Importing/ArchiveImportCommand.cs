@@ -13,16 +13,32 @@ internal sealed class ArchiveImportCommand(
     IPlayniteAPI api,
     ILogger logger,
     ImportedArchiveStore importedArchives,
-    Func<ArchiveImportOptions> loadOptions,
-    Action<ArchiveImportOptions> saveOptions)
+    VnManagerUserSettingsStore userSettings)
 {
     public void Run(ArchiveImportMode mode)
     {
-        var options = new ArchiveImportDialog(api).Show(mode, loadOptions());
+        var title = ArchiveImportDialog.GetTitle(mode);
+        VnManagerUserSettings settings;
+        try
+        {
+            settings = userSettings.Load();
+        }
+        catch (Exception exception)
+        {
+            LogFailure(mode, "settings", VnManagerUserSettingsStore.FileName, exception, api.Paths.ExtensionsDataPath);
+            api.Dialogs.ShowErrorMessage(
+                exception is InvalidDataException
+                    ? "O arquivo de configuração config.json está corrompido. Abra as configurações do VN Manager e salve para recriá-lo."
+                    : "Não foi possível ler o arquivo de configuração config.json. Consulte extensions.log.",
+                title);
+            return;
+        }
+
+        var options = new ArchiveImportDialog(api).Show(mode, settings.ToImportOptions());
         if (options is null) return;
 
-        saveOptions(options);
-        var title = ArchiveImportDialog.GetTitle(mode);
+        settings.SetImportOptions(options);
+        userSettings.Save(settings);
         var (search, failure) = Search(mode, options);
         if (failure is not null)
         {

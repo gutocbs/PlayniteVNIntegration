@@ -16,6 +16,7 @@ internal sealed class SettingsFixture : IDisposable
     public SettingsFixture()
     {
         Directory.CreateDirectory(_directory);
+        LoadUserSettings = () => UserSettings;
         Write("LEConfig.xml", """<LEConfig><Profiles><Profile Name="Japanese" Guid="id-1" /><Profile Name="Japanese (Admin)" Guid="id-2" /></Profiles></LEConfig>""");
         Write("settings.json", """{"StagingRoot":"K:\\Staging","PortableLibraryRoot":"K:\\Games"}""");
         Write("locale-emulator.json", $$"""{"localeEmulatorExecutable":"{{PathOf("LEProc.exe").Replace(@"\", @"\\")}}","profileId":"id-2","pollingInterval":"00:00:01"}""");
@@ -24,8 +25,7 @@ internal sealed class SettingsFixture : IDisposable
             () => InstallerRunning,
             Prompts,
             Drives,
-            () => UserSettings,
-            settings => SaveUserSettings(settings),
+            new VnManagerUserSettingsStore(PathOf("config.json"), () => LoadUserSettings(), settings => SaveUserSettings(settings)),
             new LogFolder(PathOf(""), "vnmanager"),
             new LogFolder(PathOf("MissingLogs"), "orchestrator"),
             LogManager.GetLogger());
@@ -40,6 +40,8 @@ internal sealed class SettingsFixture : IDisposable
     public bool InstallerRunning { get; set; }
 
     public VnManagerUserSettings UserSettings { get; } = new();
+
+    public Func<VnManagerUserSettings?> LoadUserSettings { get; set; }
 
     public Action<VnManagerUserSettings> SaveUserSettings { get; set; } = _ => { };
 

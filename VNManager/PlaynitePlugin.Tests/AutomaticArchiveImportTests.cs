@@ -146,7 +146,7 @@ public sealed class AutomaticArchiveImportTests : IDisposable
     {
         WriteArchives(1);
 
-        await _import.Start(_settings);
+        await _import.Start(() => _settings);
         Assert.Empty(_library.Games);
 
         _dispatcher.RunPending();
@@ -157,7 +157,7 @@ public sealed class AutomaticArchiveImportTests : IDisposable
     public async Task Disposed_import_changes_nothing()
     {
         WriteArchives(1);
-        await _import.Start(_settings);
+        await _import.Start(() => _settings);
 
         _import.Dispose();
         _dispatcher.RunPending();
@@ -182,9 +182,25 @@ public sealed class AutomaticArchiveImportTests : IDisposable
         Assert.DoesNotContain(_logger.Messages, message => message.IndexOf(_root, StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
+    [Theory]
+    [InlineData(true, "VN Manager: o arquivo de configuração config.json está corrompido e a importação automática não rodou. Abra as configurações do plugin e salve para recriá-lo.")]
+    [InlineData(false, "VN Manager: não foi possível concluir a importação automática. Consulte extensions.log.")]
+    public async Task Unreadable_settings_are_announced(bool isCorrupted, string message)
+    {
+        WriteArchives(1);
+
+        await _import.Start(() => throw (isCorrupted ? new InvalidDataException(_root) : new IOException(_root)));
+        _dispatcher.RunPending();
+
+        Assert.Empty(_library.Games);
+        Assert.Equal([(message, true)], _notifications);
+        Assert.Contains("config.json", Assert.Single(_logger.Messages));
+        Assert.DoesNotContain(_root, _logger.Messages[0]);
+    }
+
     private async Task Run()
     {
-        await _import.Start(_settings);
+        await _import.Start(() => _settings);
         _dispatcher.RunPending();
     }
 
