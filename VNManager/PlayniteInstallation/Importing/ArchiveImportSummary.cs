@@ -1,9 +1,9 @@
 namespace VnManager.PlayniteInstallation.Importing;
 
-public sealed record ImportSummary(int Found, int Imported, int Skipped, int Failed)
+public sealed record ImportSummary(int Found, int Imported, int Moved, int Skipped, int Failed)
 {
     public string ToMessage() =>
-        $"Importação concluída.\n\nEncontrados: {Found}\nImportados: {Imported}\nIgnorados: {Skipped}\nFalhas: {Failed}";
+        $"Importação concluída.\n\nEncontrados: {Found}\nImportados: {Imported}\nCaminhos atualizados: {Moved}\nIgnorados: {Skipped}\nFalhas: {Failed}";
 }
 
 public sealed record UpdateSummary(

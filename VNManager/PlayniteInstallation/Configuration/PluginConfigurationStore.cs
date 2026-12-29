@@ -124,7 +124,7 @@ public sealed class PluginConfigurationStore(string settingsPath, string configu
         }
 
         AddRequiredIntervals(file, json);
-        WriteAtomically(path, json.ToJsonString(SerializerOptions));
+        AtomicFile.Write(path, json.ToJsonString(SerializerOptions));
         return true;
     }
 
@@ -164,28 +164,6 @@ public sealed class PluginConfigurationStore(string settingsPath, string configu
             _ => (null, null)
         };
         if (property is not null && json.Find(property) is null) json.Replace(property, JsonValue.Create(interval));
-    }
-
-    private static void WriteAtomically(string path, string content)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            File.WriteAllText(temporaryPath, content);
-            if (File.Exists(path))
-            {
-                File.Replace(temporaryPath, path, destinationBackupFileName: null);
-            }
-            else
-            {
-                File.Move(temporaryPath, path);
-            }
-        }
-        finally
-        {
-            File.Delete(temporaryPath);
-        }
     }
 
     private string PathOf(string file) => file == ConfigurationFiles.Settings ? settingsPath : Path.Combine(configurationDirectory, file);

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Playnite.SDK;
 using VnManager.PlayniteInstallation.Importing;
@@ -10,6 +12,7 @@ namespace VnManager.PlaynitePlugin.Importing;
 internal sealed class ArchiveImportCommand(
     IPlayniteAPI api,
     ILogger logger,
+    ImportedArchiveStore importedArchives,
     Func<ArchiveImportOptions> loadOptions,
     Action<ArchiveImportOptions> saveOptions)
 {
@@ -20,7 +23,7 @@ internal sealed class ArchiveImportCommand(
 
         saveOptions(options);
         var title = ArchiveImportDialog.GetTitle(mode);
-        var (discovery, failure) = Discover(options);
+        var (search, failure) = Search(mode, options);
         if (failure is not null)
         {
             LogFailure(mode, "discovery", "none", failure, options.Folder);
@@ -28,8 +31,14 @@ internal sealed class ArchiveImportCommand(
             return;
         }
 
-        if (discovery is null) return;
-        if (discovery.Candidates.Count == 0)
+        if (search is null) return;
+        var discovery = search.Discovery;
+        foreach (var archive in search.UnreadableArchives)
+        {
+            LogFailure(mode, "fingerprint", Path.GetFileName(archive.Key.InstallPath), archive.Value, options.Folder);
+        }
+
+        if (discovery.Candidates.Count == 0 && search.UnreadableArchives.Count == 0)
         {
             api.Dialogs.ShowMessage("Nenhum arquivo encontrado com as opções escolhidas.", title);
             return;
@@ -37,29 +46,51 @@ internal sealed class ArchiveImportCommand(
 
         var service = new ArchiveImportService(
             new PlayniteArchiveGameLibrary(api),
-            (candidate, exception) => LogFailure(mode, "candidate", Path.GetFileName(candidate.InstallPath), exception, options.Folder));
+            (candidate, exception) => LogFailure(mode, "candidate", Path.GetFileName(candidate.InstallPath), exception, options.Folder),
+            File.Exists);
         string summary;
-        using (api.Database.BufferedUpdate())
+        try
         {
-            summary = mode == ArchiveImportMode.Import
-                ? service.Import(discovery).ToMessage()
-                : service.UpdatePaths(discovery).ToMessage();
+            using (api.Database.BufferedUpdate())
+            {
+                summary = mode == ArchiveImportMode.Import
+                    ? Import(service, search)
+                    : service.UpdatePaths(discovery).ToMessage();
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogFailure(mode, "imported-list", "imported-archives.json", exception, api.Paths.ExtensionsDataPath);
+            summary = "Não foi possível ler a lista de arquivos importados. Consulte extensions.log.";
         }
 
         api.Dialogs.ShowMessage(summary, title);
     }
 
-    // The library is only changed after the search, so cancelling leaves it untouched.
-    private (ArchiveDiscoveryResult Discovery, Exception Failure) Discover(ArchiveImportOptions options)
+    private string Import(ArchiveImportService service, ArchiveSearchResult search)
     {
-        ArchiveDiscoveryResult discovery = null;
+        var result = new ArchiveImportRun(service, importedArchives).Apply(search.Discovery, isManual: true);
+        var message = (result.Summary with { Failed = result.Summary.Failed + search.UnreadableArchives.Count }).ToMessage();
+        if (result.SaveFailure is null) return message;
+
+        LogFailure(ArchiveImportMode.Import, "imported-list", "imported-archives.json", result.SaveFailure, api.Paths.ExtensionsDataPath);
+        return message + "\n\nNão foi possível guardar a lista de arquivos importados. Consulte extensions.log.";
+    }
+
+    // The library is only changed after the search, so cancelling leaves it untouched.
+    private (ArchiveSearchResult Search, Exception Failure) Search(ArchiveImportMode mode, ArchiveImportOptions options)
+    {
+        ArchiveSearchResult search = null;
         Exception failure = null;
         var progress = api.Dialogs.ActivateGlobalProgress(
             args =>
             {
                 try
                 {
-                    discovery = ArchiveDiscovery.Find(options, args.CancelToken);
+                    search = mode == ArchiveImportMode.Import
+                        ? ArchiveSearch.Run([options.Folder], options, args.CancelToken)
+                        : new ArchiveSearchResult(ArchiveDiscovery.Find(options, args.CancelToken), new Dictionary<string, Exception>(), []);
+                    failure = search.FailedFolders.Values.FirstOrDefault();
                 }
                 catch (OperationCanceledException)
                 {
@@ -71,7 +102,7 @@ internal sealed class ArchiveImportCommand(
                 }
             },
             new GlobalProgressOptions("Procurando arquivos...", cancelable: true) { IsIndeterminate = true });
-        return progress.Canceled ? (null, null) : (discovery, failure ?? progress.Error);
+        return progress.Canceled ? (null, null) : (search, failure ?? progress.Error);
     }
 
     private void LogFailure(ArchiveImportMode mode, string stage, string fileName, Exception exception, string folder) =>

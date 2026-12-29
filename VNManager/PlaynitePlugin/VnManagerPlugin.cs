@@ -10,6 +10,7 @@ using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using Playnite.SDK.Events;
 using VnManager.PlayniteInstallation.Configuration;
+using VnManager.PlayniteInstallation.Importing;
 using VnManager.PlaynitePlugin.Importing;
 using VnManager.PlaynitePlugin.Installation;
 using VnManager.PlaynitePlugin.Launching;
@@ -107,8 +108,12 @@ public sealed class VnManagerPlugin : GenericPlugin
     private void RunArchiveImport(ArchiveImportMode mode) => new ArchiveImportCommand(
         PlayniteApi,
         _logger,
+        CreateImportedArchiveStore(),
         () => (LoadPluginSettings<VnManagerUserSettings>() ?? new VnManagerUserSettings()).ToImportOptions(),
         options => SavePluginSettings(VnManagerUserSettings.From(options))).Run(mode);
+
+    private ImportedArchiveStore CreateImportedArchiveStore() =>
+        new(Path.Combine(GetPluginUserDataPath(), "imported-archives.json"));
 
     public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
     {
