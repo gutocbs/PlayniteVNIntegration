@@ -2,7 +2,10 @@
 
 ## Overview
 
-The current scope is custom game launcher selection and execution for Playnite.
+VN Manager imports visual novel archives into Playnite, installs them through the VN
+Install Orchestrator and runs the games through a launcher tool. The diagram shows the
+launch path; the install workflow talks to a separate process through the
+`VNInstallation.Protocol` package.
 
 ```text
 Playnite
@@ -69,7 +72,7 @@ dynamic assembly loading or dependency-injection containers.
 - hosts the VN Orchestrator install workflow (see `PlayniteInstallation`);
 - after an install result is acknowledged, opens the requested folders (only the game folder or folders beneath it) and reports each patch failure as a notification (`InstalledResultFollowUp`);
 - imports archives as uninstalled games, from a window or when Playnite opens, and updates their paths (`Importing`);
-- edits the JSON configuration in a settings page (`Settings`).
+- edits the JSON configuration in a settings page (`Settings`), which also changes the number and the letters of the VirtualCloneDrive drives.
 
 ### PlayniteInstallation
 
@@ -78,7 +81,8 @@ Playnite-free rules used by the plugin:
 - install workflow and transport shared with the VN Install Orchestrator;
 - `PatchOption` and `PatchMessages` — the bundled patches offered in the final dialog and the text of patch failures;
 - `Importing` — finds and identifies archives, groups multipart sets, keeps the list of imported archives and decides what to add or update;
-- `Configuration` — reads, validates and writes the configuration files.
+- `Configuration` — reads, validates and writes the configuration files;
+- `VirtualDrives` — validates and applies changes to the virtual drives (see ADR-008).
 
 ### LauncherSupervisor
 
@@ -116,11 +120,6 @@ The lifecycle shared by launchers that start an external tool:
 ### ProcessManagement
 
 Configurable process detection, supervision and cleanup, shared by all launchers.
-
-### AutoHotkey
-
-AutoHotkey may be used when OS/application UI automation is necessary. The launcher
-that invokes a script owns its configuration and lifecycle.
 
 ## Execution lifecycle
 

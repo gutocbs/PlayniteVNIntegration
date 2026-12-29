@@ -26,16 +26,15 @@ launcher.
 | `--executable` | Yes | — | Game executable; converted to an absolute path. |
 | `--launcher` | No | `Locale Emulator` | Logical launcher name. |
 | `--configuration-directory` | No | `<supervisor>\Configuration` | Directory with the JSON configuration. |
-| `--log` | No | `<supervisor>\vnmanager.log` | Caminho-base do log compartilhado; o arquivo efetivo é diário. |
+| `--log` | No | `<supervisor>\vnmanager.log` | Base path of the shared log; the actual file is daily. |
 | `--` | No | — | Every following item is a game argument. |
 
 When Playnite is the frontend, the executable and arguments come from the File
 action returned by `PlayniteApi.ExpandGameVariables(game, action)`.
 
-O supervisor transforma o caminho-base de `--log` em
-`<nome>-yyyy-MM-dd<extensão>` na data local e o compartilha entre supervisor,
-launchers e gerenciamento de processos. A retenção é configurada por
-`logging.json` no diretório de configuração; consulte [Logging](logging.md).
+The supervisor turns the `--log` base path into `<name>-yyyy-MM-dd<extension>`, using the
+local date, and shares it with the launchers and process management. Retention is set by
+`logging.json` in the configuration directory; see [Logging](logging.md).
 
 ## LaunchRequest
 

@@ -55,7 +55,6 @@ Each launcher decides what "complete" means for its strategy, which may include:
 - waiting directly for the game process;
 - monitoring a process created by an external launcher;
 - waiting for auxiliary processes;
-- running automation tools;
 - performing cleanup before returning.
 
 Launchers that start an external tool and then supervise the game share that
@@ -101,8 +100,7 @@ Once the supervisor terminates, Playnite considers the session finished.
 
 ## External Tools
 
-Some launchers depend on external software such as Locale Emulator,
-NoRegionLoader or AutoHotkey. Their configuration and validation belong to the
+Launchers depend on external software: Locale Emulator and NoRegionLoader. Their configuration and validation belong to the
 launcher that depends on them.
 
 Process monitoring and cleanup are shared requirements and belong to the .NET

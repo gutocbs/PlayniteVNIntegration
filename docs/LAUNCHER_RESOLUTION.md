@@ -18,8 +18,7 @@ The Host is responsible for:
 - rejecting missing or ambiguous registrations;
 - invoking the selected implementation through the shared contract.
 
-The Host does not interpret Features. Feature processing belongs to the
-frontend today and may become a separate component in the future.
+The Host does not interpret Features. Feature processing belongs to the plugin.
 
 ## Input
 
